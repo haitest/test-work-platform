@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>接口速查台</title>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#ffffff; --primary:#1f4e79; --accent:#2f80ed;
+  --border:#e5e9f0; --text:#1f2933; --muted:#6b7280;
+  --danger:#d93025; --code-bg:#f6f8fa; --code-border:#e4e8ee;
+  --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Roboto,sans-serif;
+  background:var(--bg); color:var(--text); line-height:1.6; min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+svg{display:block}
+
+/* ===== 顶栏 ===== */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:16px 20px;background:var(--card);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:30;
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .logo{
+  width:40px;height:40px;border-radius:10px;flex:none;
+  background:linear-gradient(135deg,var(--primary),var(--accent));
+  display:flex;align-items:center;justify-content:center;color:#fff;
+}
+.brand h1{font-size:18px;font-weight:700;letter-spacing:.5px;line-height:1.2}
+.brand .sub{font-size:12px;color:var(--muted)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.stat-chip{
+  font-size:12px;color:var(--primary);background:#eef4fb;border:1px solid #dbe7f5;
+  padding:4px 10px;border-radius:999px;white-space:nowrap;font-weight:600;
+}
+.top-right{display:flex;align-items:center;gap:10px}
+.refresh-btn{
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;font-weight:600;font-size:13px;
+  padding:9px 15px;border-radius:999px;box-shadow:0 2px 6px rgba(245,158,11,.35);
+  transition:filter .12s,transform .12s;min-height:40px;
+}
+.refresh-btn:hover{filter:brightness(1.06)}
+.refresh-btn:active{transform:translateY(1px)}
+.refresh-btn.loading{opacity:.65;pointer-events:none}
+.refresh-btn .rf-txt{white-space:nowrap}
+.refresh-btn svg{flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.refresh-btn.loading svg{animation:spin 1s linear infinite}
+
+/* ===== 搜索栏 ===== */
+.searchbar{
+  position:sticky;top:73px;z-index:29;
+  padding:12px 20px;background:var(--bg);
+}
+.searchbox{
+  display:flex;align-items:center;gap:10px;background:var(--card);
+  border:1px solid var(--border);border-radius:12px;padding:10px 14px;
+  box-shadow:var(--shadow);max-width:760px;margin:0 auto;
+}
+.searchbox:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,128,237,.12)}
+.searchbox .ico{color:var(--muted);flex:none}
+.searchbox input{
+  flex:1;border:none;outline:none;font-size:16px;background:transparent;color:var(--text);
+}
+.searchbox input::placeholder{color:#9aa4b2}
+.searchbox .clear{
+  flex:none;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);
+}
+.searchbox .clear:hover{background:#f0f2f5;color:var(--text)}
+.searchbox .clear[hidden]{display:none}
+
+/* ===== 布局 ===== */
+.layout{display:flex;gap:0;max-width:1280px;margin:0 auto;padding:8px 20px 40px}
+.sidebar{
+  width:260px;flex:none;padding-right:8px;
+}
+.sidebar-inner{
+  position:sticky;top:146px;max-height:calc(100vh - 160px);overflow-y:auto;
+  padding:12px 8px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+}
+.content{flex:1;min-width:0;padding-left:8px}
+
+/* 导航树 */
+.nav-service{margin-bottom:14px}
+.nav-service:last-child{margin-bottom:0}
+.nav-service-title{
+  display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.5px;padding:4px 6px;margin-bottom:4px;
+}
+.nav-service-title .ico{color:var(--accent)}
+.nav-module{
+  font-size:11px;font-weight:600;color:var(--muted);opacity:.75;
+  padding:7px 8px 2px;letter-spacing:.3px;text-transform:uppercase;
+}
+.nav-facet{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  text-align:left;padding:9px 10px;border-radius:8px;font-size:13.5px;color:var(--text);
+  transition:background .12s;
+}
+.nav-facet:hover{background:#f0f4fa}
+.nav-facet.active{background:#eaf2fc;color:var(--primary);font-weight:600}
+.nav-facet .name{display:flex;align-items:center;gap:8px;min-width:0}
+.nav-facet .name .ico{color:var(--muted);flex:none}
+.nav-facet.active .name .ico{color:var(--accent)}
+.nav-facet .cnt{
+  font-size:11px;color:var(--muted);background:#f0f2f5;border-radius:999px;padding:1px 8px;flex:none;
+}
+.nav-facet.active .cnt{background:#d8e8fb;color:var(--primary)}
+
+/* 移动端 chips 导航 */
+.nav-chips{display:none}
+
+/* ===== 内容区 ===== */
+.list-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 4px 12px;flex-wrap:wrap;
+}
+.list-header h2{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.list-header h2 .badge{font-size:12px;font-weight:600;color:var(--muted)}
+.facet-overview{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:14px;box-shadow:var(--shadow);
+}
+.facet-overview .row{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:13px}
+.facet-overview .row .kv{display:flex;gap:6px;align-items:baseline}
+.facet-overview .kv b{color:var(--muted);font-weight:600;white-space:nowrap}
+.facet-overview .kv code{font-size:12.5px;background:var(--code-bg);padding:1px 6px;border-radius:5px;border:1px solid var(--code-border);word-break:break-all}
+.facet-overview details{margin-top:8px}
+.facet-overview summary{cursor:pointer;font-size:12.5px;color:var(--accent);font-weight:600}
+.facet-overview .meta-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
+.facet-overview .meta-item{font-size:12.5px;display:flex;gap:8px}
+.facet-overview .meta-item b{color:var(--muted);flex:none;font-weight:600}
+.facet-overview .meta-item span{word-break:break-all}
+
+/* 接口列表 */
+.api-list{display:flex;flex-direction:column;gap:10px}
+.api-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 16px;cursor:pointer;box-shadow:var(--shadow);transition:border-color .12s,transform .12s;
+  display:flex;flex-direction:column;gap:8px;
+}
+.api-card:hover{border-color:var(--accent)}
+.api-card .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.api-card .cn{font-size:15.5px;font-weight:600}
+.api-card .en{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:13px;color:var(--accent)}
+.api-card .path{
+  font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:12px;
+  color:var(--muted);word-break:break-all;
+}
+.api-card .caller{font-size:12px;color:var(--muted)}
+.api-card .caller b{color:var(--text);font-weight:600}
+
+/* method badge */
+.m-badge{
+  display:inline-flex;align-items:center;font-size:11px;font-weight:700;color:#fff;
+  padding:2px 8px;border-radius:6px;letter-spacing:.5px;flex:none;
+}
+.m-POST{background:#2563eb}.m-GET{background:#059669}.m-PUT{background:#d97706}
+.m-DELETE{background:#dc2626}.m-OTHER{background:#6b7280}
+
+mark{background:#fff3bf;color:inherit;border-radius:2px;padding:0 1px}
+
+/* 空态 */
+.empty{
+  text-align:center;padding:60px 20px;color:var(--muted);
+  background:var(--card);border:1px dashed var(--border);border-radius:var(--radius);
+}
+.empty .ico{width:48px;height:48px;margin:0 auto 12px;color:#cbd5e1}
+.empty h3{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px}
+.empty p{font-size:13px}
+
+/* ===== 详情 ===== */
+.detail{display:flex;flex-direction:column;gap:14px}
+.back-btn{
+  display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--primary);
+  font-weight:600;padding:8px 12px;border-radius:8px;background:#eef4fb;border:1px solid #dbe7f5;
+}
+.back-btn:hover{background:#e2edf9}
+.detail-head{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;box-shadow:var(--shadow);
+}
+.detail-head .cn{font-size:21px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.detail-head .en{
+  font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:15px;
+  color:var(--accent);font-weight:600;
+}
+.detail-head .pathrow{
+  display:flex;align-items:center;gap:8px;margin:12px 0 4px;flex-wrap:wrap;
+}
+.detail-head .path{
+  font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:13px;
+  background:var(--code-bg);border:1px solid var(--code-border);padding:5px 10px;border-radius:7px;word-break:break-all;
+}
+.copy-btn{
+  display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);
+  padding:5px 10px;border-radius:7px;border:1px solid var(--border);background:#fff;
+}
+.copy-btn:hover{color:var(--primary);border-color:var(--accent)}
+.detail-head .meta-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.detail-head .meta-tags .tag{background:#f0f2f5;padding:2px 10px;border-radius:999px}
+.detail-head .meta-tags .tag b{color:var(--text)}
+
+/* 分区卡片 */
+.sec{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.sec summary{
+  list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;font-size:14.5px;
+  display:flex;align-items:center;gap:8px;user-select:none;
+}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary .ico{color:var(--accent)}
+.sec summary .chev{margin-left:auto;transition:transform .15s;color:var(--muted)}
+.sec[open] summary .chev{transform:rotate(180deg)}
+.sec[open] summary{border-bottom:1px solid var(--border)}
+.sec-body{padding:14px 16px;overflow-x:auto}
+
+/* 代码块 */
+pre.code{
+  background:var(--code-bg);border:1px solid var(--code-border);border-radius:8px;
+  padding:12px 14px;font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  font-size:12.5px;line-height:1.7;overflow-x:auto;white-space:pre;color:#334155;
+}
+pre.code .pipe{color:#94a3b8}
+.sql-case{display:inline-block;margin:6px 0 6px;padding:3px 10px;border-radius:6px;background:#eef4fb;border:1px solid #dbe7f5;color:var(--primary);font-size:12.5px;font-weight:700}
+
+/* 表格 */
+table.data{border-collapse:collapse;width:100%;font-size:13px}
+table.data th,table.data td{
+  border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;
+}
+table.data th{background:#f8fafc;font-weight:700;color:#475569;white-space:nowrap}
+table.data td{color:var(--text)}
+table.data td code,table.data td .mono{
+  font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:12px;
+}
+table.data tr:hover td{background:#fafcff}
+.err-code{color:var(--danger);font-weight:700;font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;white-space:nowrap}
+.tbl-name{color:var(--primary);font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-weight:600}
+
+/* 业务逻辑列表 */
+.logic-list{padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.logic-list li{font-size:13.5px}
+.logic-list li code{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;background:var(--code-bg);padding:1px 5px;border-radius:4px;border:1px solid var(--code-border)}
+.logic-text{font-size:13.5px;white-space:pre-wrap}
+
+/* 响应体 JSON */
+.resp{display:flex;flex-direction:column;gap:8px}
+.resp .copy-wrap{display:flex;justify-content:flex-end}
+
+/* toast */
+#toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#1f2933;color:#fff;font-size:13px;padding:9px 18px;border-radius:8px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===== 响应式 ===== */
+@media (max-width:860px){
+  .topbar{padding:12px 14px}
+  .brand h1{font-size:16px}
+  .brand .sub{display:none}
+  .stats{display:none}
+  .searchbar{top:61px;padding:10px 14px}
+  .layout{flex-direction:column;padding:4px 14px 32px}
+  .sidebar{display:none}
+  .nav-chips{
+    display:flex;gap:8px;overflow-x:auto;padding:4px 14px 8px;margin-top:4px;
+    position:sticky;top:118px;z-index:28;background:var(--bg);-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .nav-chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;
+    padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--text);
+    white-space:nowrap;
+  }
+  .chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .chip .cnt{font-size:11px;opacity:.75}
+  .content{padding-left:0}
+  .detail-head .cn{font-size:18px}
+  pre.code{font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+    </div>
+    <div>
+      <h1>接口速查台</h1>
+      <div class="sub">内部接口分析文档 · 本地检索</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="stats" id="stats"></div>
+    <button id="refreshBtn" class="refresh-btn" title="一键更新：重新扫描接口文档并刷新索引">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+      <span class="rf-txt">更新</span>
+    </button>
+  </div>
+</header>
+
+<div class="searchbar">
+  <div class="searchbox">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
+    <input id="searchInput" type="text" placeholder="搜索接口名 / 中文名 / 路径 / 参数 / 错误码 / 表名…" autocomplete="off" spellcheck="false">
+    <button class="clear" id="clearSearch" hidden title="清除搜索">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+</div>
+
+<div class="nav-chips" id="navChips"></div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-inner" id="sidebar"></div>
+  </aside>
+  <main class="content" id="content"></main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+window.__API_DATA__ = __API_DATA_PLACEHOLDER__;
+</script>
+
+<script>
+(function(){
+"use strict";
+
+var DATA = window.__API_DATA__;
+
+/* ===== 图标 ===== */
+var ICONS = {
+  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
+  service: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>',
+  facet: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>',
+  back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>',
+  copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
+  chev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>',
+  chain: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>',
+  param: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"></polygon><line x1="12" y1="22" x2="12" y2="15.5"></line><polyline points="22 8.5 12 15.5 2 8.5"></polyline><polyline points="2 15.5 12 8.5 22 15.5"></polyline><line x1="12" y1="2" x2="12" y2="8.5"></line></svg>',
+  case: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>',
+  table: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line></svg>',
+  sql: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>',
+  warn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+  resp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>',
+  logic: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>',
+  empty: '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>'
+};
+
+/* ===== 状态 ===== */
+var state = { query: "", mode: "browse", si: 0, fi: 0, currentPath: null };
+
+/* ===== 扁平化 + 预计算搜索文本 ===== */
+var FLAT = [];
+function buildFlat(){
+  DATA.services.forEach(function(s, si){
+    s.facades.forEach(function(f, fi){
+      f.apis.forEach(function(a){
+        var parts = [a.name, a.cnName, a.path, a.method, a.caller, a.callChain, a.businessLogic, a.assertSql, a.responseExample, f.name, f.fullName, f.module || "", s.displayName];
+        (a.assertSqls || []).forEach(function(x){ parts.push(x.case); parts.push(x.sql); });
+        [a.requestParams, a.testCases, a.involvedTables, a.errorScenarios].forEach(function(t){
+          (t||[]).forEach(function(row){ row.forEach(function(c){ parts.push(c); }); });
+        });
+        FLAT.push({ api:a, service:s, facade:f, si:si, fi:fi, searchText: parts.join(" ").toLowerCase() });
+      });
+    });
+  });
+}
+
+/* ===== 工具 ===== */
+function esc(s){
+  return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function highlight(text, kws){
+  var t = esc(text);
+  if(!kws || !kws.length) return t;
+  kws.forEach(function(k){
+    if(!k) return;
+    var re = new RegExp("(" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+    t = t.replace(re, "<mark>$1</mark>");
+  });
+  return t;
+}
+function currentKws(){
+  return state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/* ===== 计算层 ===== */
+function searchItems(){
+  var kws = currentKws();
+  if(!kws.length) return [];
+  return FLAT.filter(function(it){ return kws.every(function(k){ return it.searchText.indexOf(k) !== -1; }); });
+}
+
+function currentFacade(){
+  var s = DATA.services[state.si]; if(!s) return null;
+  return s.facades[state.fi] || null;
+}
+
+function findItem(path){
+  for(var i=0;i<FLAT.length;i++){ if(FLAT[i].api.path === path) return FLAT[i]; }
+  return null;
+}
+
+/* ===== 渲染：统计 ===== */
+function renderStats(){
+  var el = document.getElementById("stats");
+  var s = DATA.stats;
+  var html = "";
+  html += '<span class="stat-chip">' + s.services + ' 服务</span>';
+  html += '<span class="stat-chip">' + s.facades + ' 个 Facade</span>';
+  html += '<span class="stat-chip">' + s.apis + ' 个接口</span>';
+  el.innerHTML = html;
+}
+
+/* ===== 渲染：导航 ===== */
+function renderNav(){
+  var sidebar = document.getElementById("sidebar");
+  var chips = document.getElementById("navChips");
+  var sb = "", cp = "";
+  DATA.services.forEach(function(s, si){
+    sb += '<div class="nav-service">';
+    sb += '<div class="nav-service-title"><span class="ico">' + ICONS.service + '</span>' + esc(s.displayName) + '</div>';
+    // 按 module 分组（无 module 的 Facade 直接归入默认组）
+    var groups = {}, order = [];
+    s.facades.forEach(function(f, fi){
+      var mod = f.module || "";
+      if(!groups[mod]){ groups[mod] = []; order.push(mod); }
+      groups[mod].push({ f: f, fi: fi });
+    });
+    order.forEach(function(mod){
+      if(mod){ sb += '<div class="nav-module">' + esc(mod) + '</div>'; }
+      groups[mod].forEach(function(g){
+        var f = g.f, fi = g.fi;
+        var active = (state.mode !== "search" && state.si === si && state.fi === fi);
+        sb += '<button class="nav-facet' + (active ? " active" : "") + '" data-si="' + si + '" data-fi="' + fi + '">';
+        sb += '<span class="name"><span class="ico">' + ICONS.facet + '</span>' + esc(f.name) + '</span>';
+        sb += '<span class="cnt">' + f.apis.length + '</span>';
+        sb += '</button>';
+      });
+    });
+    sb += '</div>';
+    // chips（移动端）仍平铺
+    s.facades.forEach(function(f, fi){
+      var active = (state.mode !== "search" && state.si === si && state.fi === fi);
+      cp += '<button class="chip' + (active ? " active" : "") + '" data-si="' + si + '" data-fi="' + fi + '">' + esc(f.name) + ' <span class="cnt">' + f.apis.length + '</span></button>';
+    });
+  });
+  sidebar.innerHTML = sb;
+  chips.innerHTML = cp;
+}
+
+/* ===== 渲染：列表 ===== */
+function renderList(){
+  var content = document.getElementById("content");
+  var kws = currentKws();
+  var isSearch = state.mode === "search";
+
+  if(isSearch){
+    var items = searchItems();
+    var html = '<div class="list-header"><h2>搜索结果 <span class="badge">' + items.length + ' 个接口匹配 “' + esc(state.query) + '”</span></h2></div>';
+    if(!items.length){
+      html += '<div class="empty"><div class="ico">' + ICONS.empty + '</div><h3>没有找到匹配的接口</h3><p>试试换个关键词，或用接口名、错误码、表名搜索</p></div>';
+    } else {
+      html += '<div class="api-list">' + items.map(function(it){ return apiCard(it, kws); }).join("") + '</div>';
+    }
+    content.innerHTML = html;
+    return;
+  }
+
+  var f = currentFacade();
+  if(!f){ content.innerHTML = '<div class="empty"><h3>暂无数据</h3></div>'; return; }
+
+  var html = facetOverview(f);
+  html += '<div class="list-header"><h2>' + esc(f.name) + ' <span class="badge">' + f.apis.length + ' 个接口</span></h2></div>';
+  html += '<div class="api-list">' + f.apis.map(function(a){ return apiCard({ api:a, service:DATA.services[state.si], facade:f, si:state.si, fi:state.fi }, null); }).join("") + '</div>';
+  content.innerHTML = html;
+}
+
+function apiCard(it, kws){
+  var a = it.api;
+  var mb = a.method ? a.method.toUpperCase() : "";
+  var badgeCls = "m-badge m-" + (["POST","GET","PUT","DELETE"].indexOf(mb) >= 0 ? mb : "OTHER");
+  var cn = kws ? highlight(a.cnName, kws) : esc(a.cnName);
+  var en = kws ? highlight(a.name, kws) : esc(a.name);
+  var path = kws ? highlight(a.path, kws) : esc(a.path);
+  var html = '<div class="api-card" data-path="' + esc(a.path) + '">';
+  html += '<div class="top"><span class="' + badgeCls + '">' + mb + '</span><span class="cn">' + cn + '</span><span class="en">' + en + '</span></div>';
+  html += '<div class="path">' + path + '</div>';
+  if(a.caller){ html += '<div class="caller"><b>调用方</b>：' + esc(a.caller) + '</div>'; }
+  html += '</div>';
+  return html;
+}
+
+function facetOverview(f){
+  var s = DATA.services[state.si];
+  var db = f.meta && (f.meta["数据库"] || f.meta["数据库 (主库)"] || "");
+  var html = '<div class="facet-overview">';
+  html += '<div class="row">';
+  html += '<span class="kv"><b>服务</b> ' + esc(s.displayName) + '</span>';
+  if(f.module){ html += '<span class="kv"><b>模块</b> <code>' + esc(f.module) + '</code></span>'; }
+  html += '<span class="kv"><b>Facade</b> <code>' + esc(f.fullName || f.name) + '</code></span>';
+  if(db){ html += '<span class="kv"><b>数据库</b> <code>' + esc(db) + '</code></span>'; }
+  html += '<span class="kv"><b>接口数</b> ' + f.apis.length + '</span>';
+  html += '</div>';
+  if(f.meta && Object.keys(f.meta).length){
+    html += '<details><summary>查看 Facade 元信息</summary><div class="meta-list">';
+    Object.keys(f.meta).forEach(function(k){
+      html += '<div class="meta-item"><b>' + esc(k) + '</b><span>' + esc(String(f.meta[k])) + '</span></div>';
+    });
+    html += '</div></details>';
+  }
+  html += '</div>';
+  return html;
+}
+
+/* ===== 渲染：详情 ===== */
+function renderDetail(){
+  var content = document.getElementById("content");
+  if(state.mode !== "detail" || !state.currentPath){ return; }
+  var it = findItem(state.currentPath);
+  if(!it){ return; }
+  var a = it.api, f = it.facade, s = it.service;
+  var mb = a.method ? a.method.toUpperCase() : "";
+  var badgeCls = "m-badge m-" + (["POST","GET","PUT","DELETE"].indexOf(mb) >= 0 ? mb : "OTHER");
+
+  var html = '<div class="detail">';
+  html += '<div><button class="back-btn" id="backBtn">' + ICONS.back + ' 返回列表</button></div>';
+
+  html += '<div class="detail-head">';
+  html += '<div class="cn"><span class="' + badgeCls + '">' + mb + '</span>' + esc(a.cnName) + '</div>';
+  html += '<div class="en">' + esc(a.name) + '</div>';
+  html += '<div class="pathrow"><span class="path">' + esc(a.path) + '</span>';
+  html += '<button class="copy-btn" data-copy="' + esc(a.path) + '">' + ICONS.copy + ' 复制路径</button>';
+  html += '<button class="copy-btn" data-copy="' + esc(a.name) + '">' + ICONS.copy + ' 复制方法名</button></div>';
+  html += '<div class="meta-tags">';
+  html += '<span class="tag"><b>服务</b> ' + esc(s.displayName) + '</span>';
+  if(f.module){ html += '<span class="tag"><b>模块</b> ' + esc(f.module) + '</span>'; }
+  html += '<span class="tag"><b>Facade</b> ' + esc(f.name) + '</span>';
+  if(a.caller){ html += '<span class="tag"><b>调用方</b> ' + esc(a.caller) + '</span>'; }
+  html += '</div></div>';
+
+  if(a.callChain){ html += section("chain", "调用链", a.callChain ? codeBlock(a.callChain) : ""); }
+  if(a.requestParams && a.requestParams.length > 1){ html += section("param", "请求参数", tableHtml(a.requestParams, "param")); }
+  if(a.testCases && a.testCases.length > 1){ html += section("case", "建议用例", tableHtml(a.testCases, "case")); }
+  if(a.involvedTables && a.involvedTables.length > 1){ html += section("table", "涉及表", tableHtml(a.involvedTables, "table")); }
+  if(a.businessLogic){ html += section("logic", "业务逻辑", logicHtml(a.businessLogic)); }
+  if(a.assertSqls && a.assertSqls.length){ html += section("sql", "测试断言 SQL", assertSqlHtml(a.assertSqls)); }
+  else if(a.assertSql){ html += section("sql", "测试断言 SQL", codeBlock(a.assertSql)); }
+  if(a.errorScenarios && a.errorScenarios.length > 1){ html += section("warn", "参数校验失败场景", tableHtml(a.errorScenarios, "error")); }
+  if(a.responseExample){ html += section("resp", "响应体示例", codeBlock(a.responseExample)); }
+
+  html += '</div>';
+  content.innerHTML = html;
+}
+
+function section(key, title, body){
+  var iconMap = { chain:ICONS.chain, param:ICONS.param, case:ICONS.case, table:ICONS.table, logic:ICONS.logic, sql:ICONS.sql, warn:ICONS.warn, resp:ICONS.resp };
+  return '<details class="sec" open><summary><span class="ico">' + (iconMap[key]||ICONS.logic) + '</span>' + esc(title) + '<span class="chev">' + ICONS.chev + '</span></summary><div class="sec-body">' + body + '</div></details>';
+}
+
+function codeBlock(text){
+  return '<pre class="code">' + esc(text) + '</pre>';
+}
+
+function assertSqlHtml(assertSqls){
+  var html = "";
+  assertSqls.forEach(function(x){
+    if(x.case){ html += '<div class="sql-case">' + esc(x.case) + '</div>'; }
+    html += codeBlock(x.sql || "");
+  });
+  return html;
+}
+
+function tableHtml(rows, type){
+  if(!rows.length) return "";
+  var head = rows[0];
+  var body = rows.slice(1);
+  var html = '<table class="data"><thead><tr>';
+  head.forEach(function(h){ html += '<th>' + esc(h) + '</th>'; });
+  html += '</tr></thead><tbody>';
+  body.forEach(function(row){
+    html += '<tr>';
+    row.forEach(function(cell, ci){
+      var c = String(cell==null?"":cell);
+      if(type === "error" && /^-\d+/.test(c.trim())){
+        html += '<td class="err-code">' + esc(c) + '</td>';
+      } else if(type === "table" && ci === 0){
+        html += '<td><span class="tbl-name">' + esc(c) + '</span></td>';
+      } else {
+        html += '<td>' + esc(c) + '</td>';
+      }
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  return html;
+}
+
+function logicHtml(text){
+  var lines = text.split("\n");
+  var hasList = lines.some(function(l){ return /^\s*[-*]\s+/.test(l) || /^\s*\d+[.、]\s*/.test(l); });
+  if(!hasList){ return '<div class="logic-text">' + esc(text) + '</div>'; }
+  var html = '<ul class="logic-list">';
+  var buf = [];
+  function flush(){
+    if(buf.length){ html += '<li>' + buf.join("<br>") + '</li>'; buf = []; }
+  }
+  lines.forEach(function(l){
+    if(/^\s*[-*]\s+/.test(l)){
+      flush();
+      buf.push(esc(l.replace(/^\s*[-*]\s+/, "")));
+    } else if(l.trim()){
+      buf.push(esc(l));
+    } else {
+      flush();
+    }
+  });
+  flush();
+  html += '</ul>';
+  return html;
+}
+
+/* ===== 统一刷新 ===== */
+function refreshAll(){
+  renderStats();
+  renderNav();
+  if(state.mode === "detail" && state.currentPath){ renderDetail(); }
+  else { renderList(); }
+}
+
+/* ===== 事件 ===== */
+function bindEvents(){
+  var input = document.getElementById("searchInput");
+  var clearBtn = document.getElementById("clearSearch");
+  var refreshBtn = document.getElementById("refreshBtn");
+
+  refreshBtn.addEventListener("click", refreshData);
+
+  input.addEventListener("input", function(){
+    state.query = input.value;
+    clearBtn.hidden = !state.query;
+    if(state.query.trim()){
+      state.mode = "search";
+      state.currentPath = null;
+    } else {
+      state.mode = "browse";
+      state.currentPath = null;
+    }
+    refreshAll();
+  });
+
+  clearBtn.addEventListener("click", function(){
+    input.value = ""; state.query = ""; clearBtn.hidden = true;
+    state.mode = "browse"; state.currentPath = null;
+    refreshAll(); input.focus();
+  });
+
+  document.addEventListener("click", function(e){
+    var facetBtn = e.target.closest(".nav-facet");
+    if(facetBtn){
+      state.si = +facetBtn.getAttribute("data-si");
+      state.fi = +facetBtn.getAttribute("data-fi");
+      state.mode = "browse"; state.currentPath = null;
+      refreshAll();
+      return;
+    }
+    var chip = e.target.closest(".chip");
+    if(chip){
+      state.si = +chip.getAttribute("data-si");
+      state.fi = +chip.getAttribute("data-fi");
+      state.mode = "browse"; state.currentPath = null;
+      refreshAll();
+      return;
+    }
+    var card = e.target.closest(".api-card");
+    if(card){
+      state.currentPath = card.getAttribute("data-path");
+      state.mode = "detail";
+      refreshAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    var back = e.target.closest("#backBtn");
+    if(back){
+      state.mode = state.query.trim() ? "search" : "browse";
+      state.currentPath = null;
+      refreshAll();
+      return;
+    }
+    var copyBtn = e.target.closest(".copy-btn");
+    if(copyBtn){
+      copyText(copyBtn.getAttribute("data-copy"), copyBtn);
+      return;
+    }
+  });
+
+  // 键盘：Esc 清空搜索
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && state.query){ input.value = ""; state.query = ""; clearBtn.hidden = true; state.mode = "browse"; state.currentPath = null; refreshAll(); }
+  });
+}
+
+/* ===== 一键更新 ===== */
+function refreshData(){
+  var btn = document.getElementById("refreshBtn");
+  var txt = btn.querySelector(".rf-txt");
+
+  if(location.protocol === "file:"){
+    alert("当前是「文件模式」，浏览器无法读写本地文件。\n\n要使用一键更新，请先启动本地服务：\n1. 在 api-workbench 目录运行  python server.py\n2. 浏览器访问  http://127.0.0.1:8765");
+    return;
+  }
+
+  btn.classList.add("loading");
+  txt.textContent = "更新中";
+
+  fetch("/api/refresh", { method: "POST" })
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if(res.ok){
+        var n = res.stats && res.stats.apis ? res.stats.apis : "";
+        showToast("已更新" + (n ? " " + n + " 个接口" : "") + "，正在刷新页面…");
+        setTimeout(function(){ location.reload(); }, 900);
+      } else {
+        btn.classList.remove("loading");
+        txt.textContent = "更新";
+        showToast("更新失败：" + (res.message || "未知错误"));
+      }
+    })
+    .catch(function(){
+      btn.classList.remove("loading");
+      txt.textContent = "更新";
+      alert("无法连接本地服务。\n\n请先启动服务：\n1. 在 api-workbench 目录运行  python server.py\n2. 浏览器访问  http://127.0.0.1:8765");
+    });
+}
+
+/* ===== 复制 ===== */
+function copyText(text, btn){
+  function done(){
+    showToast("已复制");
+    if(btn){
+      var old = btn.innerHTML;
+      btn.innerHTML = ICONS.copy + " 已复制";
+      setTimeout(function(){ btn.innerHTML = old; }, 1200);
+    }
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+  } else { fallback(); }
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(err){}
+    document.body.removeChild(ta);
+  }
+}
+
+var toastTimer = null;
+function showToast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1600);
+}
+
+/* ===== 初始化 ===== */
+function readQuery(){
+  try{
+    var m = location.search.match(/[?&]q=([^&]*)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }catch(e){ return ""; }
+}
+
+function init(){
+  buildFlat();
+  // 支持从 URL 参数自动搜索（与 ms-coverage-web 整合：/lookup?q=方法名）
+  var q = readQuery();
+  if(q){
+    var input = document.getElementById("searchInput");
+    input.value = q;
+    state.query = q;
+    state.mode = "search";
+    state.currentPath = null;
+  } else if(FLAT.length){
+    state.si = 0; state.fi = 0; state.mode = "browse";
+  }
+  bindEvents();
+  refreshAll();
+}
+
+if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", init); }
+else { init(); }
+})();
+</script>
+</body>
+</html>
