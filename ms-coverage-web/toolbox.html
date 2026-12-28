@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>字符串工具箱 · SQL 转义 / JSON 格式化 / URL 编解码</title>
+<style>
+  :root{
+    --bg:#f6f7f9;
+    --panel:#ffffff;
+    --ink:#1f2328;
+    --ink-2:#5b636e;
+    --ink-3:#8b939e;
+    --line:#e3e6ea;
+    --line-2:#eef0f3;
+    --brand:#2f6fed;
+    --brand-soft:#eaf1ff;
+    --kw:#a626a4;
+    --fn:#2f6fed;
+    --str:#0a7d3c;
+    --num:#b76b00;
+    --cmt:#8b939e;
+    --op:#1f2328;
+    --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Consolas,"Courier New",monospace;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    overflow:hidden;
+  }
+  .app{display:flex;height:100%;min-height:0}
+
+  /* ============ 侧边栏 ============ */
+  .sidebar{
+    width:214px;flex:0 0 214px;background:var(--panel);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:16px 16px 14px;border-bottom:1px solid var(--line-2)}
+  .brand .logo{
+    width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#2f6fed,#5b8cff);
+    color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;
+    flex:0 0 32px;box-shadow:0 2px 6px rgba(47,111,237,.28)
+  }
+  .brand b{display:block;font-size:13.5px;font-weight:650;line-height:1.3}
+  .brand span{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+  nav{padding:10px 8px;display:flex;flex-direction:column;gap:2px;overflow:auto;flex:1}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    padding:9px 10px;border:1px solid transparent;border-radius:9px;background:transparent;
+    font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;transition:background .12s,color .12s;
+  }
+  .nav-item:hover{background:#f4f6f9;color:var(--ink)}
+  .nav-item .ico{
+    width:26px;height:26px;flex:0 0 26px;border-radius:7px;background:#f0f2f5;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--ink-3);
+    transition:background .12s,color .12s;
+  }
+  .nav-item .label{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+  .nav-item .label em{font-style:normal;font-size:11px;color:var(--ink-3);margin-top:1px}
+  .nav-item.active{background:var(--brand-soft);color:var(--brand)}
+  .nav-item.active .ico{background:var(--brand);color:#fff}
+  .nav-item.active .label em{color:#6f96e8}
+  .side-foot{
+    padding:10px 16px 14px;border-top:1px solid var(--line-2);
+    font-size:11.5px;color:var(--ink-3);line-height:1.7;
+  }
+  .side-foot b{color:var(--ink-2);font-weight:600}
+
+  /* ============ 内容区 ============ */
+  .content{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+  .tool{display:none;flex:1;min-height:0;flex-direction:column}
+  .tool.active{display:flex}
+
+  .tool-bar{
+    padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .tool-bar .tool-name{font-size:14.5px;font-weight:650;letter-spacing:.2px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+  button,select{
+    font:inherit;font-size:13px;color:var(--ink);background:var(--panel);
+    border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  button:hover,select:hover{border-color:#cfd5dd;background:#fafbfc}
+  button:active{transform:translateY(.5px)}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  button.primary:hover{background:#2560d8;border-color:#2560d8}
+  button.ghost{background:transparent;border-color:transparent;color:var(--ink-2)}
+  button.ghost:hover{background:#f0f2f5;color:var(--ink)}
+  .opts{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2)}
+  .opts select{padding:5px 8px}
+  .switch{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;
+    padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:12.5px;color:var(--ink-2)}
+  .switch input{accent-color:var(--brand);margin:0}
+
+  .seg{display:inline-flex;background:#f0f2f5;border-radius:9px;padding:2px;gap:2px}
+  .seg button{border:0;background:transparent;padding:5px 11px;border-radius:7px;font-size:12.5px;color:var(--ink-2)}
+  .seg button:hover{background:transparent;color:var(--ink)}
+  .seg button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(20,30,50,.10)}
+
+  .jopts{display:none;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);
+    padding:9px 20px;background:#fcfcfd;border-bottom:1px solid var(--line-2)}
+  .jopts.show{display:flex}
+  .jopts input[type=text]{
+    font:inherit;font-size:12.5px;font-family:var(--mono);padding:5px 8px;width:150px;
+    border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);outline:0;
+  }
+  .jopts input[type=text]:focus{border-color:var(--brand)}
+  .jopts .hint{color:var(--ink-3);font-size:12px}
+
+  .work{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+  .pane{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  }
+  .pane-head{
+    display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line-2);
+    font-size:12.5px;color:var(--ink-2);background:#fcfcfd;
+  }
+  .pane-head b{color:var(--ink);font-weight:600;font-size:12.5px}
+  .pane-head .spacer{margin-left:auto}
+  .pane-head button{padding:4px 8px;font-size:12px;border-radius:6px}
+  .editor{position:relative;flex:1;min-height:0;display:flex}
+  textarea{
+    flex:1;width:100%;border:0;outline:0;resize:none;padding:12px 14px;
+    font-family:var(--mono);font-size:13px;line-height:1.65;tab-size:4;
+    background:transparent;color:var(--ink);white-space:pre;overflow:auto;
+  }
+  textarea::placeholder{color:var(--ink-3)}
+  textarea.wrap{white-space:pre-wrap;word-break:break-all}
+  .gutter{
+    width:46px;flex:0 0 46px;padding:12px 6px 12px 0;text-align:right;
+    font-family:var(--mono);font-size:13px;line-height:1.65;color:#b7bdc6;
+    background:#fbfbfc;border-right:1px solid var(--line-2);
+    overflow:hidden;user-select:none;
+  }
+  .gutter div{height:1.65em}
+  .out-wrap{flex:1;min-height:0;overflow:auto;padding:12px 14px;
+    font-family:var(--mono);font-size:13px;line-height:1.65;white-space:pre;tab-size:4}
+  .out-wrap code{display:block}
+  .out-wrap.wrap{white-space:pre-wrap;word-break:break-all}
+
+  .tok-kw{color:var(--kw);font-weight:600}
+  .tok-fn{color:var(--fn)}
+  .tok-str{color:var(--str)}
+  .tok-num{color:var(--num)}
+  .tok-cmt{color:var(--cmt);font-style:italic}
+  .tok-op{color:var(--op)}
+  .tok-plus{color:#b0872a}
+  .tok-esc{color:#a0a8b4}
+  .tok-var{color:var(--fn)}
+
+  .j-key{color:#2f6fed}
+  .j-str{color:#0a7d3c}
+  .j-num{color:#b76b00}
+  .j-bool{color:#a626a4;font-weight:600}
+  .j-null{color:#8b939e;font-weight:600}
+  .j-punc{color:#8b939e}
+  .u-enc{color:#c2185b;font-weight:700}
+
+  .tool-foot{
+    display:flex;align-items:center;gap:14px;padding:0 18px 12px;font-size:12px;color:var(--ink-3);
+    flex-wrap:wrap;
+  }
+  .tool-foot .dot{width:4px;height:4px;border-radius:50%;background:#cfd5dd}
+  .tool-foot .msg{color:var(--ink-2)}
+  .tool-foot .msg.err{color:#c0392b}
+  .tool-foot .msg.ok{color:#0a7d3c}
+  .tool-foot code{font-family:var(--mono)}
+  kbd{font-family:var(--mono);font-size:11px;background:#f0f2f5;border:1px solid var(--line);
+    border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--ink-2)}
+
+  @media (max-width:960px){
+    .app{flex-direction:column}
+    .sidebar{width:100%;flex:0 0 auto;border-right:0;border-bottom:1px solid var(--line)}
+    .brand{padding:10px 14px}
+    nav{flex-direction:row;padding:6px 10px 10px;gap:6px}
+    .nav-item{width:auto;flex:1;justify-content:center}
+    .nav-item .label em{display:none}
+    .side-foot{display:none}
+    .work{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+    .tool-bar .tool-name{display:none}
+  }
+
+  /* 被工作台以 iframe 嵌入时：内部侧边栏收敛为顶部横条 */
+  body.embed .app{flex-direction:column}
+  body.embed .sidebar{
+    width:100%;flex:0 0 auto;flex-direction:row;align-items:center;
+    border-right:0;border-bottom:1px solid var(--line);padding:0 14px;
+  }
+  body.embed .brand{display:none}
+  body.embed .side-foot{display:none}
+  body.embed nav{flex-direction:row;padding:7px 0;gap:6px;flex:1;overflow-x:auto}
+  body.embed .nav-item{width:auto;flex:0 0 auto;padding:6px 12px}
+  body.embed .nav-item .label em{display:none}
+  body.embed .nav-item .ico{width:22px;height:22px;flex:0 0 22px;font-size:9.5px;border-radius:6px}
+  body.embed .tool-bar{padding:9px 16px}
+  body.embed .tool-bar .tool-name{display:none}   /* 顶部 tab 已表明当前工具，不再重复 */
+  body.embed .jopts{padding:8px 16px}
+  body.embed .work{padding:10px;gap:10px}
+  body.embed .tool-foot{padding:0 16px 8px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">转</div>
+      <div>
+        <b>字符串工具箱</b>
+        <span>纯本地运行 · 不上传</span>
+      </div>
+    </div>
+    <nav id="nav">
+      <button class="nav-item active" data-tool="sql">
+        <span class="ico">SQL</span>
+        <span class="label">SQL 转义<em>转 Java 拼接串</em></span>
+      </button>
+      <button class="nav-item" data-tool="json">
+        <span class="ico">{ }</span>
+        <span class="label">JSON 格式化<em>查看 · 压缩 · 排序</em></span>
+      </button>
+      <button class="nav-item" data-tool="url">
+        <span class="ico">%/</span>
+        <span class="label">URL 编解码<em>encode · decode</em></span>
+      </button>
+    </nav>
+    <div class="side-foot">
+      <b>快捷键</b><br>
+      <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 执行当前工具<br>
+      <kbd>Ctrl</kbd> + <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> 切换工具
+    </div>
+  </aside>
+
+  <div class="content">
+
+    <!-- ==================== SQL 转义 ==================== -->
+    <section class="tool active" id="tool-sql">
+      <div class="tool-bar">
+        <span class="tool-name">SQL 转义</span>
+        <div class="toolbar">
+          <div class="seg" id="out-mode">
+            <button data-mode="sql">SQL</button>
+            <button data-mode="java" class="on">Java 字符串</button>
+          </div>
+          <label class="switch" title="自动识别 Java/Python 拼接串并还原为纯 SQL">
+            <input type="checkbox" id="auto-clean" checked> 自动清理转义串
+          </label>
+          <label class="opts">关键字
+            <select id="kw-case">
+              <option value="upper" selected>大写</option>
+              <option value="lower">小写</option>
+              <option value="keep">保持原样</option>
+            </select>
+          </label>
+          <label class="opts">缩进
+            <select id="indent">
+              <option value="4" selected>4 空格</option>
+              <option value="2">2 空格</option>
+              <option value="tab">Tab</option>
+            </select>
+          </label>
+          <button id="btn-clean" title="只做转义串还原，不排版">还原拼接串</button>
+          <button id="btn-minify" title="压缩为单行">压成一行</button>
+          <button id="btn-format" class="primary">转义 <kbd style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff">Ctrl ↵</kbd></button>
+        </div>
+      </div>
+
+      <div class="jopts show" id="jopts">
+        <label class="switch" title="不重新排版，只给你的原始文本加引号和 \n，缩进与对齐保持不动">
+          <input type="checkbox" id="keep-layout" checked> 保留原始排版
+        </label>
+        <label class="opts">变量前缀
+          <input type="text" id="var-name" placeholder="如 String sql = " spellcheck="false">
+        </label>
+        <label class="opts">连接符
+          <select id="plus-pos">
+            <option value="lead" selected>行首 +</option>
+            <option value="trail">行尾 +</option>
+          </select>
+        </label>
+        <label class="switch"><input type="checkbox" id="trail-nl"> 末行也带 \n</label>
+        <span class="hint">输出可直接粘贴进 MeterSphere 自定义脚本（Groovy / BeanShell / Java）</span>
+      </div>
+
+      <div class="work">
+        <section class="pane">
+          <div class="pane-head">
+            <b>输入</b>
+            <span id="stat-in">0 字符</span>
+            <span class="spacer"></span>
+            <button class="ghost" id="btn-sample">示例</button>
+            <button class="ghost" id="btn-paste">粘贴</button>
+            <button class="ghost" id="btn-clear">清空</button>
+          </div>
+          <div class="editor">
+            <div class="gutter" id="gutter"></div>
+            <textarea id="input" spellcheck="false" placeholder="粘贴 SQL（多行直接贴即可），或粘贴已有 Java 拼接串先还原再重排…"></textarea>
+          </div>
+        </section>
+
+        <section class="pane">
+          <div class="pane-head">
+            <b id="out-title">Java 拼接串</b>
+            <span id="stat-out">0 行</span>
+            <span class="spacer"></span>
+            <button class="ghost" id="btn-copy">复制</button>
+            <button class="ghost" id="btn-download">下载 .txt</button>
+          </div>
+          <div class="out-wrap"><code id="output"></code></div>
+        </section>
+      </div>
+
+      <div class="tool-foot">
+        <span class="msg" id="msg">就绪</span>
+        <span class="dot"></span>
+        <span>「Java 字符串」输出可直接粘贴的 <code>"…\n" + "…"</code></span>
+        <span class="dot"></span>
+        <span>支持 SELECT / INSERT / UPDATE / JOIN / CASE / 子查询 / 注释</span>
+      </div>
+    </section>
+
+    <!-- ==================== JSON 格式化 ==================== -->
+    <section class="tool" id="tool-json">
+      <div class="tool-bar">
+        <span class="tool-name">JSON 格式化</span>
+        <div class="toolbar">
+          <label class="opts">缩进
+            <select id="json-indent">
+              <option value="4" selected>4 空格</option>
+              <option value="2">2 空格</option>
+              <option value="tab">Tab</option>
+            </select>
+          </label>
+          <label class="switch" title="按键名字母序重排对象字段">
+            <input type="checkbox" id="json-sort"> 排序 key
+          </label>
+          <label class="switch" title="容忍注释与尾逗号（非标准 JSON）">
+            <input type="checkbox" id="json-loose" checked> 容错解析
+          </label>
+          <button id="json-btn-min">压缩</button>
+          <button id="json-btn-escape">转义为字符串</button>
+          <button id="json-btn-format" class="primary">格式化 <kbd style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff">Ctrl ↵</kbd></button>
+        </div>
+      </div>
+
+      <div class="work">
+        <section class="pane">
+          <div class="pane-head">
+            <b>输入</b>
+            <span id="json-stat-in">0 字符</span>
+            <span class="spacer"></span>
+            <button class="ghost" id="json-btn-sample">示例</button>
+            <button class="ghost" id="json-btn-paste">粘贴</button>
+            <button class="ghost" id="json-btn-clear">清空</button>
+          </div>
+          <div class="editor">
+            <div class="gutter" id="json-gutter"></div>
+            <textarea id="json-input" class="wrap" spellcheck="false" placeholder="粘贴 JSON，支持带注释和尾逗号的宽松格式；被反斜杠转义过的整串也能自动还原…"></textarea>
+          </div>
+        </section>
+
+        <section class="pane">
+          <div class="pane-head">
+            <b>输出</b>
+            <span id="json-stat-out">0 行</span>
+            <span class="spacer"></span>
+            <button class="ghost" id="json-btn-copy">复制</button>
+            <button class="ghost" id="json-btn-download">下载 .json</button>
+          </div>
+          <div class="out-wrap"><code id="json-output"></code></div>
+        </section>
+      </div>
+
+      <div class="tool-foot">
+        <span class="msg" id="json-msg">就绪</span>
+        <span class="dot"></span>
+        <span>解析失败会给出出错位置，便于定位</span>
+        <span class="dot"></span>
+        <span>「转义为字符串」输出可直接塞进代码/配置的一行文本</span>
+      </div>
+    </section>
+
+    <!-- ==================== URL 编解码 ==================== -->
+    <section class="tool" id="tool-url">
+      <div class="tool-bar">
+        <span class="tool-name">URL 编解码</span>
+        <div class="toolbar">
+          <label class="opts">范围
+            <select id="url-scope">
+              <option value="component" selected>组件（含 / ? &amp; 全编码）</option>
+              <option value="uri">整条 URL（保留 / ? &amp; =）</option>
+              <option value="form">表单（空格转 +）</option>
+            </select>
+          </label>
+          <label class="switch" title="解码时把 + 当作空格">
+            <input type="checkbox" id="url-plus"> + 视为空格
+          </label>
+          <button id="url-btn-encode">编码</button>
+          <button id="url-btn-decode">解码</button>
+          <button id="url-btn-auto" class="primary">智能识别 <kbd style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff">Ctrl ↵</kbd></button>
+        </div>
+      </div>
+
+      <div class="work">
+        <section class="pane">
+          <div class="pane-head">
+            <b>输入</b>
+            <span id="url-stat-in">0 字符</span>
+            <span class="spacer"></span>
+            <button class="ghost" id="url-btn-sample">示例</button>
+            <button class="ghost" id="url-btn-paste">粘贴</button>
+            <button class="ghost" id="url-btn-clear">清空</button>
+          </div>
+          <div class="editor">
+            <div class="gutter" id="url-gutter"></div>
+            <textarea id="url-input" class="wrap" spellcheck="false" placeholder="粘贴要编码的文本，或含 %E4%B8%AD 这类转义的 URL 参数…"></textarea>
+          </div>
+        </section>
+
+        <section class="pane">
+          <div class="pane-head">
+            <b>输出</b>
+            <span id="url-stat-out">0 字符</span>
+            <span class="spacer"></span>
+            <button class="ghost" id="url-btn-copy">复制</button>
+          </div>
+          <div class="out-wrap wrap"><code id="url-output"></code></div>
+        </section>
+      </div>
+
+      <div class="tool-foot">
+        <span class="msg" id="url-msg">就绪</span>
+        <span class="dot"></span>
+        <span>智能识别：含 %XX 转义则解码，否则编码</span>
+        <span class="dot"></span>
+        <span>解码失败会提示非法转义位置，不会静默吞掉</span>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+
+/* ============================================================
+ * 1. 预处理：把 Java / Python / C# 风格的拼接字符串还原成纯 SQL
+ * ============================================================ */
+const SQL_HINT = /(^|\s|")(select|insert|update|delete|with)\s/i;
+
+/** 通用反转义：单次扫描，避免 \\ 与 \n 的替换顺序互相干扰 */
+function unescapeStr(str){
+  return str.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g, (m, e) => {
+    if(e.length > 1){
+      return String.fromCharCode(parseInt(e.slice(1), 16));
+    }
+    switch(e){
+      case 'n': return '\n';
+      case 't': return '\t';
+      case 'r': return '';
+      case 'b': return '\b';
+      case 'f': return '\f';
+      case '"': return '"';
+      case "'": return "'";
+      case '\\': return '\\';
+      default: return e;
+    }
+  });
+}
+
+/**
+ * 把 Java / Python / C# 的字符串拼接还原为纯 SQL。
+ * 做法：顺序扫描整段文本，只取双引号内的内容直接串联（保留 \\n 等转义），
+ * 引号外的 + 、逗号、sb.append( 等源码符号一律丢弃，串外的 ; 保留，
+ * 最后统一反转义，避免转义符与真实换行重复叠加。
+ */
+function cleanEscaped(src){
+  if(!src) return src;
+  let s = src.replace(/\r\n?/g,'\n');
+
+  // 去 Python 三引号包裹
+  s = s.replace(/^\s*[rubf]{0,2}(?:"""|''')/i,'').replace(/(?:"""|''')\s*$/,'');
+
+  // 判定是否源码拼接串：行首 + "、字符串相接、含 \n 转义的引号串，
+  // 或整段被一对双引号包裹且内部有反斜杠转义（单行 SQL 转义后的形态）
+  const isConcat = /^\s*\+\s*"/m.test(s)
+    || /"\s*\+\s*"/.test(s)
+    || (/\\n/.test(s) && /"/.test(s))
+    || (/^\s*"(?:[^"\\]|\\.)*"\s*;?\s*$/.test(s.trim()) && (/\\/.test(s) || SQL_HINT.test(s)));
+
+  if(!isConcat){
+    // 已是纯 SQL：只规整空白，保留原有缩进
+    return s
+      .replace(/^\s*\n+/,'')
+      .replace(/[ \t]+$/gm,'')
+      .replace(/\n{3,}/g,'\n\n')
+      .replace(/\s+$/,'');
+  }
+
+  // 顺序提取所有字符串字面量内容
+  let acc = '';
+  let i = 0;
+  while(i < s.length){
+    const c = s[i];
+    if(c === '"'){
+      let j = i + 1, buf = '';
+      while(j < s.length){
+        if(s[j] === '\\'){ buf += s[j] + (s[j+1] ?? ''); j += 2; continue; }
+        if(s[j] === '"') break;
+        buf += s[j]; j++;
+      }
+      acc += buf;
+      i = j + 1;
+      continue;
+    }
+    // 源码里的语句分号保留（忽略串尾的 \n \t 等转义再判断，避免重复加分号）
+    if(c === ';'){
+      const tail = acc.replace(/(?:\\[ntrbf])+$/,'');
+      if(!/;\s*$/.test(tail)) acc += ';';
+    }
+    i++;
+  }
+
+  let out = unescapeStr(acc)
+    .replace(/\n[ \t]*,[ \t]*/g,',\n')
+    .replace(/[ \t]+$/gm,'')
+    .replace(/\n{3,}/g,'\n\n')
+    .trim();
+
+  if(!SQL_HINT.test(out)){
+    const alt = unescapeStr(s).trim();
+    if(SQL_HINT.test(alt)) return alt;
+  }
+  return out;
+}
+
+/* ============================================================
+ * 2. 词法分析
+ * ============================================================ */
+const KEYWORDS = `select from where and or not in is null like between exists join inner left right full outer cross on using as order by group having limit offset union all distinct top case when then else end asc desc insert into values update set delete create table alter drop index primary key foreign references default nulls first last over partition window with recursive returning lock share mode for nolock rownum fetch next rows only offset percent true false annull`.split(/\s+/);
+const KEYWORD_SET = new Set(KEYWORDS.map(k=>k.toUpperCase()));
+
+const CLAUSE_START = new Set(['SELECT','FROM','WHERE','GROUP','HAVING','ORDER','LIMIT','OFFSET','UNION','INSERT','UPDATE','DELETE','VALUES','SET','WITH','RETURNING','WINDOW','FETCH']);
+const JOIN_WORDS = new Set(['LEFT','RIGHT','FULL','INNER','CROSS','JOIN']);
+
+function tokenize(sql){
+  const toks = [];
+  const n = sql.length;
+  let i = 0;
+  const isWordStart = c => /[A-Za-z_`@#$\u4e00-\u9fa5]/.test(c);
+  const isWord = c => /[A-Za-z0-9_`@#$\u4e00-\u9fa5.]/.test(c);
+
+  while(i < n){
+    const c = sql[i];
+
+    // 空白
+    if(/\s/.test(c)){ i++; continue; }
+
+    // 行注释
+    if(c === '-' && sql[i+1] === '-'){
+      let j = sql.indexOf('\n', i); if(j < 0) j = n;
+      toks.push({t:'comment', v: '-- ' + sql.slice(i+2, j).trim()}); i = j; continue;
+    }
+    // 块注释
+    if(c === '/' && sql[i+1] === '*'){
+      let j = sql.indexOf('*/', i+2); j = j < 0 ? n : j+2;
+      const body = sql.slice(i+2, j-2);
+      const lines = body.split('\n').map(l=>l.trim()).filter(Boolean);
+      toks.push({t:'comment', v: lines.length ? '-- ' + lines.join(' ') : '--', block:true});
+      i = j; continue;
+    }
+    // 字符串
+    if(c === "'" || c === '"'){
+      const q = c; let j = i+1;
+      while(j < n){
+        if(sql[j] === '\\'){ j += 2; continue; }
+        if(sql[j] === q){
+          if(sql[j+1] === q){ j += 2; continue; }
+          break;
+        }
+        j++;
+      }
+      toks.push({t:'str', v: sql.slice(i, j+1)}); i = j+1; continue;
+    }
+    // 反引号标识符
+    if(c === '`'){
+      let j = sql.indexOf('`', i+1); j = j < 0 ? n-1 : j;
+      toks.push({t:'ident', v: sql.slice(i, j+1)}); i = j+1; continue;
+    }
+    // 数字
+    if(/[0-9]/.test(c)){
+      let j = i;
+      while(j < n && /[0-9a-fA-FxX.]/.test(sql[j])) j++;
+      toks.push({t:'num', v: sql.slice(i, j)}); i = j; continue;
+    }
+    // 变量 / 参数
+    if(c === '?' || (c === ':' && /[A-Za-z_]/.test(sql[i+1]||''))){
+      let j = i+1;
+      while(j < n && /[A-Za-z0-9_]/.test(sql[j])) j++;
+      toks.push({t:'param', v: sql.slice(i, j)}); i = j; continue;
+    }
+    // 标识符 / 关键字
+    if(isWordStart(c)){
+      let j = i;
+      while(j < n && isWord(sql[j])) j++;
+      let w = sql.slice(i, j);
+      // 函数调用：word 紧跟 (
+      let peek = j; while(peek < n && /\s/.test(sql[peek])) peek++;
+      const isCall = sql[peek] === '(';
+      const up = w.toUpperCase();
+      if(isCall && !KEYWORD_SET.has(up)) toks.push({t:'fn', v:w});
+      else if(KEYWORD_SET.has(up)) toks.push({t:'kw', v:up});
+      else toks.push({t:'ident', v:w});
+      i = j; continue;
+    }
+    // 括号 / 逗号 / 分号
+    if('(),;'.includes(c)){ toks.push({t:'punct', v:c}); i++; continue; }
+
+    // 多字符运算符
+    const three = sql.slice(i, i+3);
+    const two = sql.slice(i, i+2);
+    if(['<=>'].includes(three)){ toks.push({t:'op', v:three}); i+=3; continue; }
+    if(['<=','>=','<>','!=','||','::',':=','&&'].includes(two)){ toks.push({t:'op', v:two}); i+=2; continue; }
+    toks.push({t:'op', v:c}); i++;
+  }
+  return toks;
+}
+
+/* ============================================================
+ * 3. 排版
+ * ============================================================ */
+function formatSQL(sql, opt){
+  const U = opt.indent;
+  const toks = tokenize(sql);
+  if(!toks.length) return {sql:'', lines:0};
+
+  const kwOut = w => opt.kwCase === 'lower' ? w.toLowerCase() : opt.kwCase === 'keep' ? w : w.toUpperCase();
+  const pad = lvl => U.repeat(Math.max(0, lvl));
+
+  /* 预扫描：标记 ( 是否为子查询 */
+  const parenKind = [];
+  for(let k=0;k<toks.length;k++){
+    if(toks[k].t === 'punct' && toks[k].v === '('){
+      let d = 0, isSub = false;
+      for(let m=k;m<toks.length;m++){
+        const tv = toks[m].v;
+        if(tv === '(') d++;
+        else if(tv === ')'){ d--; if(d === 0) break; }
+        else if(d === 1 && toks[m].t === 'kw' && tv === 'SELECT') isSub = true;
+      }
+      parenKind[k] = isSub ? 'sub' : 'plain';
+    }
+  }
+
+  /*
+   * 行模型：[{ text, lvl }]，lvl 为该行缩进级别。
+   * 关键状态：
+   *   depth     子查询嵌套层数（决定 FROM/WHERE 等子句的缩进）
+   *   clauseLvl 子句起始行缩进
+   *   curLvl    当前行缩进
+   */
+  const out = [];              // 已定稿的行
+  let buf = '';                // 当前行的文本
+  let curLvl = 0;
+  let depth = 0;
+  let listLvl = 1;            // 列表项缩进（SELECT 列 / GROUP BY 项）
+  let plainParen = 0;
+  let lastWasDot = false;
+
+  const pushLine = (text, lvl) => out.push({ text, lvl });
+  const flush = () => {
+    const t = buf.replace(/\s+$/,'');
+    if(t.trim()) pushLine(t, curLvl);
+    buf = '';
+  };
+  const add = (s, noSpace) => {
+    if(!buf){ buf = s; return; }
+    if(noSpace || /[\s.(]$/.test(buf) || s === '.' || s === ')' || s === ',') buf += s;
+    else buf += ' ' + s;
+  };
+  const breakTo = lvl => { flush(); curLvl = lvl; };
+
+  for(let idx = 0; idx < toks.length; idx++){
+    const tk = toks[idx];
+    const up = (tk.v || '').toUpperCase();
+    const prev = toks[idx-1];
+
+    /* 注释：独占一行 */
+    if(tk.t === 'comment'){
+      const lvl = buf ? curLvl : curLvl;
+      flush();
+      pushLine(tk.v, lvl);
+      curLvl = depth + 1;
+      continue;
+    }
+
+    /* 分号 */
+    if(tk.v === ';'){
+      buf = buf.replace(/\s+$/,'') + ';';
+      flush();
+      pushLine('', 0);
+      depth = 0; plainParen = 0; curLvl = 0;
+      continue;
+    }
+
+    /* 左括号 */
+    if(tk.v === '('){
+      if(parenKind[idx] === 'sub'){
+        // "(" 接在当前行尾（如 IN (），然后子查询另起一行
+        buf = buf.replace(/\s+$/,'');
+        buf += ' (';
+        flush();
+        depth++;
+        curLvl = depth;
+        const sel = toks[idx+1];
+        if(sel && sel.t === 'kw' && sel.v.toUpperCase() === 'SELECT'){
+          buf = kwOut('SELECT');
+          idx++;
+        }
+        continue;
+      }
+      plainParen++;
+      // 函数调用与 INSERT INTO t 贴紧，其余（IN / VALUES / EXISTS）留空格
+      const tight = prev && (prev.t === 'fn' || prev.v === '(' ||
+        (prev.t === 'ident' && toks[idx-2] && toks[idx-2].t === 'kw' && toks[idx-2].v === 'INTO'));
+      add('(', tight);
+      continue;
+    }
+
+    /* 右括号 */
+    if(tk.v === ')'){
+      if(plainParen > 0){
+        plainParen--;
+        buf = buf.replace(/\s+$/,'') + ')';
+        continue;
+      }
+      flush();
+      depth = Math.max(0, depth-1);
+      curLvl = depth;
+      buf = ')';
+      continue;
+    }
+
+    /* 逗号：列表分割换行（函数参数 / IN 列表内不换行） */
+    if(tk.v === ','){
+      buf = buf.replace(/\s+$/,'') + ',';
+      if(!plainParen){ flush(); curLvl = listLvl; }
+      continue;
+    }
+
+    /* 子句关键字 */
+    if(CLAUSE_START.has(up)){
+      let phrase = [up];
+      let j = idx + 1;
+      while(j < toks.length && toks[j].t === 'kw' && phrase.length < 2 &&
+            ['BY','ALL','INTO'].includes(toks[j].v.toUpperCase()) &&
+            ['GROUP','ORDER','UNION','INSERT','DELETE'].includes(phrase[0])){
+        phrase.push(toks[j].v.toUpperCase()); j++;
+      }
+      breakTo(depth);                 // 子句关键字统一从子查询层缩进开始
+      listLvl = depth + 1;            // 该子句列表项的缩进
+      buf = phrase.map(kwOut).join(' ');
+      // SELECT 列表首项另起一行，与后续列项对齐
+      if(phrase[0] === 'SELECT' && !(toks[j] && toks[j].t === 'kw' && /^(DISTINCT|TOP|ALL)$/.test(toks[j].v.toUpperCase()))){
+        flush();                      // flush 后 curLvl 已被设为 nextIndent(=depth)
+        curLvl = listLvl;
+      }
+      idx = j - 1;
+      continue;
+    }
+
+    /* JOIN 家族 */
+    if(JOIN_WORDS.has(up)){
+      let phrase = [up];
+      let j = idx + 1;
+      while(j < toks.length && toks[j].t === 'kw' && JOIN_WORDS.has(toks[j].v.toUpperCase()) &&
+            ['OUTER','JOIN','LEFT','RIGHT','FULL','INNER','CROSS'].includes(toks[j].v.toUpperCase())){
+        phrase.push(toks[j].v.toUpperCase()); j++;
+      }
+      breakTo(depth);
+      buf = phrase.map(kwOut).join(' ');
+      idx = j - 1;
+      continue;
+    }
+
+    /* ON：比 JOIN 再进一级 */
+    if(up === 'ON'){
+      breakTo(depth + 1);
+      buf = kwOut('ON');
+      continue;
+    }
+
+    /* AND / OR：仅在当前行已偏长时才换行，短条件保持一行 */
+    if(up === 'AND' || up === 'OR'){
+      if(!plainParen && displayWidth(buf) >= 72){
+        breakTo(depth + 1); buf = kwOut(up); continue;
+      }
+      add(kwOut(up));
+      continue;
+    }
+
+    /* CASE */
+    if(up === 'CASE'){ add(kwOut('CASE')); continue; }
+    if(up === 'WHEN' || up === 'ELSE'){ breakTo(listLvl + 1); buf = kwOut(up); continue; }
+    if(up === 'THEN'){ add(kwOut('THEN')); continue; }
+    if(up === 'END'){ add(kwOut('END')); continue; }
+
+    /* 点号贴紧 */
+    if(tk.v === '.'){
+      buf = buf.replace(/\s+$/,'') + '.';
+      lastWasDot = true; continue;
+    }
+    if(lastWasDot){ buf += tk.v; lastWasDot = false; continue; }
+
+    /* 普通 token */
+    add(tk.t === 'kw' ? kwOut(up) : tk.v);
+  }
+  flush();
+
+  // 渲染：去掉首尾/连续空行
+  const rendered = [];
+  out.forEach(({text, lvl}) => {
+    if(!text.trim()){ if(rendered.length && rendered[rendered.length-1].trim()) rendered.push(''); }
+    else rendered.push(pad(lvl) + text);
+  });
+  let text = rendered.join('\n').replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim();
+  if(opt.alignAs) text = alignAs(text);
+  return {sql: text, lines: text.split('\n').length};
+}
+
+function displayWidth(s){
+  let w = 0;
+  for(const ch of s) w += /[\u4e00-\u9fa5\uff00-\uffef]/.test(ch) ? 2 : 1;
+  return w;
+}
+function padEndW(s, w){ const d = w - displayWidth(s); return d > 0 ? s + ' '.repeat(d) : s; }
+
+function alignAs(text){
+  // SELECT 列表内含有 AS 的连续项右对齐；注释行只跳过，不断组
+  const lines = text.split('\n');
+  const res = lines.slice();
+  const STOP = /^\s*(FROM|WHERE|JOIN|LEFT|RIGHT|INNER|FULL|CROSS|ON|GROUP|ORDER|HAVING|LIMIT|UNION|OFFSET|VALUES|SET|RETURNING)\b/i;
+  let i = 0;
+  while(i < res.length){
+    if(/^\s*(SELECT|,)/.test(res[i]) || /^\s{2,}\S/.test(res[i])){
+      let j = i, group = [];
+      while(j < res.length){
+        const l = res[j];
+        if(l.trim() === '') break;
+        if(/^\s*(--|#)/.test(l)){ j++; continue; }   // 注释：跳过但保留在组内
+        if(STOP.test(l)) break;
+        if(!/^\s*(\S|,)/.test(l)) break;
+        group.push(j); j++;
+        if(!/,\s*$/.test(l)) break;                 // 不以逗号结尾 -> 组到末尾
+      }
+      const items = group.filter(k => /\s+AS\s+/i.test(res[k]));
+      if(items.length > 1){
+        const maxPre = Math.max(...items.map(k => displayWidth(res[k].split(/\s+AS\s+/i)[0].replace(/\s+$/,''))));
+        items.forEach(k => {
+          const p = res[k].split(/\s+AS\s+/i);
+          const head = p[0].replace(/\s+$/,'');
+          const tail = p.slice(1).join(' AS ');
+          res[k] = padEndW(head, maxPre) + ' AS ' + tail;
+        });
+      }
+      i = Math.max(j, i+1);
+    }else i++;
+  }
+  return res.join('\n');
+}
+
+/* ============================================================
+ * 4. 语法高亮
+ * ============================================================ */
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+// 保留原空白的轻量高亮：按字符扫描，避免丢失格式
+function rehighlightPreserve(sql){
+  const out = [];
+  const n = sql.length; let i = 0;
+  const push = (cls, txt) => out.push(cls ? `<span class="${cls}">${esc(txt)}</span>` : esc(txt));
+  while(i < n){
+    const c = sql[i];
+    if(/\s/.test(c)){ let j=i; while(j<n && /\s/.test(sql[j])) j++; out.push(esc(sql.slice(i,j))); i=j; continue; }
+    if(c === '-' && sql[i+1] === '-'){ let j=sql.indexOf('\n', i); if(j<0) j=n; push('tok-cmt', sql.slice(i,j)); i=j; continue; }
+    if(c === '#' ){ let j=sql.indexOf('\n', i); if(j<0) j=n; push('tok-cmt', sql.slice(i,j)); i=j; continue; }
+    if(c === '/' && sql[i+1] === '*'){ let j=sql.indexOf('*/', i+2); j = j<0?n:j+2; push('tok-cmt', sql.slice(i,j)); i=j; continue; }
+    if(c === "'" || c === '"'){
+      const q=c; let j=i+1;
+      while(j<n){ if(sql[j]==='\\'){j+=2;continue;} if(sql[j]===q){ if(sql[j+1]===q){j+=2;continue;} break;} j++; }
+      push('tok-str', sql.slice(i, j+1)); i=j+1; continue;
+    }
+    if(/[0-9]/.test(c)){ let j=i; while(j<n && /[0-9a-fA-FxX.]/.test(sql[j])) j++;
+      const w = sql.slice(i,j); push('tok-num', w); i=j; continue; }
+    if(/[A-Za-z_\u4e00-\u9fa5]/.test(c)){
+      let j=i; while(j<n && /[A-Za-z0-9_$\u4e00-\u9fa5]/.test(sql[j])) j++;
+      const w = sql.slice(i,j);
+      let k=j; while(k<n && /\s/.test(sql[k])) k++;
+      const isCall = sql[k] === '(';
+      const u = w.toUpperCase();
+      if(KEYWORD_SET.has(u)) push('tok-kw', w);
+      else if(isCall) push('tok-fn', w);
+      else out.push(esc(w));
+      i=j; continue;
+    }
+    if(/[<>=!|:&]/.test(c)){ push('tok-op', c); i++; continue; }
+    out.push(esc(c)); i++;
+  }
+  return out.join('');
+}
+
+/* ============================================================
+ * 5. 反向生成：把排好版的 SQL 变成可直接粘贴的 Java 拼接串
+ * ============================================================ */
+
+/** 单行内容转义：反斜杠、双引号、制表符 */
+function escapeJavaInner(s){
+  return s
+    .replace(/\\/g,'\\\\')
+    .replace(/"/g,'\\"')
+    .replace(/\t/g,'\\t');
+}
+
+/**
+ * opt: { varPrefix, plusAt:'lead'|'trail', trailingNewline }
+ * 产出形如：
+ *   "SELECT\n"
+ *   + "    a.Mobile AS mobile,\n"
+ *   + "FROM t"
+ * 或带变量前缀：
+ *   String sql = "SELECT\n"
+ *              + "    a.Mobile AS mobile,\n"
+ *              + "FROM t";
+ */
+function toJavaConcat(sqlText, opt){
+  const lines = sqlText.split('\n');
+  const segs = lines.map((l, i) => {
+    let body = escapeJavaInner(l);
+    const isLast = i === lines.length - 1;
+    if(!isLast || opt.trailingNewline) body += '\\n';
+    return '"' + body + '"';
+  });
+
+  const prefix = (opt.varPrefix || '').replace(/\s+$/,'');
+  const prefixPad = prefix ? ' '.repeat(displayWidth(prefix) + 1) : '';
+  const out = [];
+
+  if(opt.plusAt === 'trail'){
+    segs.forEach((s, i) => {
+      const head = i === 0 ? (prefix ? prefix + ' ' : '') : prefixPad;
+      const tail = i < segs.length - 1 ? ' +' : '';
+      out.push(head + s + tail);
+    });
+  }else{
+    segs.forEach((s, i) => {
+      if(i === 0) out.push((prefix ? prefix + ' ' : '') + s);
+      else out.push(prefixPad + '+ ' + s);
+    });
+  }
+
+  // 有变量声明才补语句分号
+  if(prefix) out[out.length - 1] += ';';
+  return out.join('\n');
+}
+
+/** Java 拼接串高亮：字符串绿、+ 橙、转义符淡灰、变量声明蓝 */
+function highlightJava(code){
+  const out = []; const n = code.length; let i = 0;
+  const push = (cls, t) => out.push(cls ? `<span class="${cls}">${esc(t)}</span>` : esc(t));
+  while(i < n){
+    const c = code[i];
+    const atLineStart = (i === 0 || code[i-1] === '\n');
+    if(atLineStart && /[A-Za-z_$]/.test(c)){
+      const m = code.slice(i).match(/^([A-Za-z_$][\w$]*\s+[A-Za-z_$][\w$]*\s*=\s)/);
+      if(m){ push('tok-var', m[1]); i += m[1].length; continue; }
+    }
+    if(c === '"'){
+      let j = i + 1;
+      out.push('<span class="tok-str">"');
+      while(j < n){
+        if(code[j] === '\\'){
+          out.push('</span><span class="tok-esc">' + esc(code.slice(j, j+2)) + '</span><span class="tok-str">');
+          j += 2; continue;
+        }
+        if(code[j] === '"'){ out.push('"</span>'); j++; break; }
+        out.push(esc(code[j])); j++;
+      }
+      i = j; continue;
+    }
+    if(c === '+'){ push('tok-plus', '+'); i++; continue; }
+    out.push(esc(c)); i++;
+  }
+  return out.join('');
+}
+
+/* ============================================================
+ * 6. 通用工具
+ * ============================================================ */
+const $ = id => document.getElementById(id);
+
+function setMsgTo(el, text, kind){
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+/** 行号栏 + 字符统计绑定 */
+function bindEditor(ta, gutter, statEl){
+  const upd = () => {
+    const n = ta.value.split('\n').length;
+    let h = '';
+    for(let i = 1; i <= n; i++) h += `<div>${i}</div>`;
+    gutter.innerHTML = h;
+    gutter.scrollTop = ta.scrollTop;
+    if(statEl) statEl.textContent = ta.value.length.toLocaleString() + ' 字符 · ' + n + ' 行';
+  };
+  ta.addEventListener('input', upd);
+  ta.addEventListener('scroll', () => { gutter.scrollTop = ta.scrollTop; });
+  ta.addEventListener('keydown', e => {
+    if(e.key === 'Tab'){
+      e.preventDefault();
+      const s = ta.selectionStart, en = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(en);
+      ta.selectionStart = ta.selectionEnd = s + 4;
+      upd();
+    }
+  });
+  upd();
+  return upd;
+}
+
+async function copyText(txt, msgEl){
+  if(!txt.trim()){ setMsgTo(msgEl, '没有可复制的内容', 'err'); return; }
+  try{
+    await navigator.clipboard.writeText(txt);
+    setMsgTo(msgEl, '已复制到剪贴板', 'ok');
+  }catch{
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove();
+    setMsgTo(msgEl, '已复制到剪贴板', 'ok');
+  }
+}
+
+function downloadText(txt, filename, msgEl){
+  if(!txt.trim()){ setMsgTo(msgEl, '没有可下载的内容', 'err'); return; }
+  const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click(); URL.revokeObjectURL(a.href);
+  setMsgTo(msgEl, '已下载 ' + filename, 'ok');
+}
+
+function stamp(){
+  return new Date().toISOString().slice(0, 19).replace(/[:T]/g, '');
+}
+
+/* ============================================================
+ * 7. SQL 转义
+ * ============================================================ */
+const inputEl = $('input'), outputEl = $('output'), msgEl = $('msg');
+let outMode = 'java';   // 'sql' | 'java'
+
+function getOpt(){
+  return {
+    indent: $('indent').value === 'tab' ? '\t' : ' '.repeat(parseInt($('indent').value, 10)),
+    kwCase: $('kw-case').value,
+    alignAs: true
+  };
+}
+
+function getJavaOpt(){
+  return {
+    varPrefix: $('var-name').value.trim(),
+    plusAt: $('plus-pos').value,
+    trailingNewline: $('trail-nl').checked
+  };
+}
+
+/** 生成输出文本；返回 null 表示输入为空 */
+function buildOutput(){
+  const src = inputEl.value;
+  if(!src.trim()) return null;
+
+  if(outMode === 'java'){
+    const keep = $('keep-layout').checked;
+    const baseText = keep
+      ? cleanEscaped(src).replace(/\s+$/, '')
+      : formatSQL($('auto-clean').checked ? cleanEscaped(src) : src, getOpt()).sql;
+    const j = toJavaConcat(baseText, getJavaOpt());
+    return { text: j, lines: j.split('\n').length,
+             note: keep ? '已转成 Java 拼接串（保留原排版）' : '已格式化并转成 Java 拼接串' };
+  }
+
+  const restored = $('auto-clean').checked ? cleanEscaped(src) : src;
+  const r = formatSQL(restored, getOpt());
+  return { text: r.sql, lines: r.lines,
+           note: restored !== src ? '已还原拼接串并完成格式化' : '格式化完成' };
+}
+
+function paintSql(res){
+  outputEl.innerHTML = outMode === 'java' ? highlightJava(res.text) : rehighlightPreserve(res.text);
+  $('stat-out').textContent = res.lines + ' 行 · ' + res.text.length.toLocaleString() + ' 字符';
+}
+
+function runFormat(){
+  try{
+    const res = buildOutput();
+    if(!res){ outputEl.textContent = ''; $('stat-out').textContent = '0 行'; setMsgTo(msgEl, '请输入 SQL', 'err'); return; }
+    paintSql(res);
+    setMsgTo(msgEl, res.note, 'ok');
+  }catch(e){
+    setMsgTo(msgEl, '解析失败：' + e.message, 'err');
+  }
+}
+
+function runClean(){
+  inputEl.value = cleanEscaped(inputEl.value);
+  sqlUpdGutter();
+  runFormat();
+  setMsgTo(msgEl, '已还原为纯 SQL', 'ok');
+}
+
+function runMinify(){
+  try{
+    const restored = $('auto-clean').checked ? cleanEscaped(inputEl.value) : inputEl.value;
+    const toks = tokenize(restored);
+    let s = '';
+    toks.forEach((t, i) => {
+      const v = t.t === 'kw' ? ($('kw-case').value === 'lower' ? t.v.toLowerCase() : t.v) : t.v;
+      if(t.t === 'comment') return;
+      if(!s){ s = v; return; }
+      const prev = toks[i-1];
+      const noSpace = v === ',' || v === ')' || v === ';' || prev?.v === '(' || prev?.v === '.' || v === '.';
+      s += noSpace ? v : ' ' + v;
+    });
+    if(outMode === 'java'){
+      const j = toJavaConcat(s, { varPrefix: getJavaOpt().varPrefix, plusAt: 'lead', trailingNewline: false });
+      paintSql({ text: j, lines: 1 });
+      setMsgTo(msgEl, '已压成单行并转为 Java 字符串', 'ok');
+      return;
+    }
+    outputEl.innerHTML = rehighlightPreserve(s);
+    $('stat-out').textContent = '1 行 · ' + s.length.toLocaleString() + ' 字符';
+    setMsgTo(msgEl, '已压缩为单行', 'ok');
+  }catch(e){ setMsgTo(msgEl, '压缩失败：' + e.message, 'err'); }
+}
+
+function syncLabels(){
+  const isJava = outMode === 'java';
+  $('out-title').textContent = isJava ? 'Java 拼接串' : 'SQL';
+  $('btn-download').textContent = isJava ? '下载 .txt' : '下载 .sql';
+  $('btn-format').innerHTML = (isJava ? '转义' : '格式化')
+    + ' <kbd style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff">Ctrl ↵</kbd>';
+}
+
+const sqlUpdGutter = bindEditor(inputEl, $('gutter'), $('stat-in'));
+
+$('out-mode').addEventListener('click', e => {
+  const b = e.target.closest('button[data-mode]');
+  if(!b || b.dataset.mode === outMode) return;
+  outMode = b.dataset.mode;
+  [...$('out-mode').children].forEach(x => x.classList.toggle('on', x === b));
+  $('jopts').classList.toggle('show', outMode === 'java');
+  syncLabels();
+  if(inputEl.value.trim()) runFormat();
+});
+
+['var-name', 'plus-pos', 'trail-nl', 'keep-layout'].forEach(id => {
+  const el = $(id);
+  el.addEventListener('input', () => { if(inputEl.value.trim()) runFormat(); });
+  el.addEventListener('change', () => { if(inputEl.value.trim()) runFormat(); });
+});
+
+$('btn-format').onclick = runFormat;
+$('btn-clean').onclick = runClean;
+$('btn-minify').onclick = runMinify;
+$('btn-clear').onclick = () => { inputEl.value = ''; outputEl.innerHTML = ''; sqlUpdGutter(); setMsgTo(msgEl, '已清空'); inputEl.focus(); };
+$('btn-copy').onclick = () => copyText(outputEl.textContent, msgEl);
+$('btn-paste').onclick = async () => {
+  try{ inputEl.value = await navigator.clipboard.readText(); sqlUpdGutter(); runFormat(); }
+  catch{ setMsgTo(msgEl, '浏览器不允许读取剪贴板，请手动 Ctrl+V', 'err'); inputEl.focus(); }
+};
+$('btn-download').onclick = () => downloadText(
+  outputEl.textContent,
+  (outMode === 'java' ? 'sql_java_' : 'formatted_') + stamp() + (outMode === 'java' ? '.txt' : '.sql'),
+  msgEl
+);
+
+const SAMPLE = `SELECT
+    a.Mobile                   AS mobile,
+    a.RealName                 AS realName,
+    a.Sex                      AS sex,
+    a.Birthday                 AS birthday,
+    a.CurrentBusinessIdentity  AS currentBusinessIdentity,
+    b.State                    AS accountStatus,
+    b.CityId                   AS cityId,
+    b.AgentId                  AS agentId,
+    b.SecondaryAgentId         AS secondaryAgentId,
+    b.AddTime                  AS addTime,
+    b.ReferrerType             AS referrerType,
+    b.ReferrerId               AS referrerId,
+    -- 业务注册表（优先值，空时接口回退用 account 表对应列）
+    r.wx_open_id               AS wxOpenId,
+    -- account 表注册字段（兜底值）
+    a.RegSource                AS account_RegSource,
+    a.RegDeviceID              AS account_RegDeviceID,
+    a.RegIP                    AS account_RegIP,
+    a.ActivitySceneId          AS account_ActivitySceneId
+FROM u_driveraccount a
+INNER JOIN u_driverbusinessmain b
+ON a.ID = b.DriverId AND b.BusinessCodeType = 10
+LEFT JOIN u_driverbusinessreginfo r
+ON a.ID = r.driver_id AND r.business_code_type = 10
+WHERE a.ID IN (165657, 6281672);`;
+
+$('btn-sample').onclick = () => { inputEl.value = SAMPLE; sqlUpdGutter(); runFormat(); };
+
+/* ============================================================
+ * 8. JSON 格式化
+ * ============================================================ */
+const jsonIn = $('json-input'), jsonOut = $('json-output'), jsonMsg = $('json-msg');
+
+/** 去掉注释与尾逗号，容忍非标准 JSON */
+function jsonLoose(text){
+  const s = text.replace(/^\uFEFF/, '');
+  let out = '', i = 0, inStr = false;
+  while(i < s.length){
+    const c = s[i];
+    if(inStr){
+      out += c;
+      if(c === '\\'){ out += s[i+1] ?? ''; i += 2; continue; }
+      if(c === '"') inStr = false;
+      i++; continue;
+    }
+    if(c === '"'){ inStr = true; out += c; i++; continue; }
+    if(c === '/' && s[i+1] === '/'){ let j = s.indexOf('\n', i); i = j < 0 ? s.length : j; continue; }
+    if(c === '/' && s[i+1] === '*'){ let j = s.indexOf('*/', i+2); i = j < 0 ? s.length : j+2; continue; }
+    out += c; i++;
+  }
+  return out.replace(/,(\s*[}\]])/g, '$1');
+}
+
+/** 解析并给出出错行列 */
+function jsonParse(text, loose){
+  const raw = loose ? jsonLoose(text) : text;
+  try{
+    return JSON.parse(raw);
+  }catch(e){
+    const m = /position (\d+)/.exec(e.message);
+    if(m){
+      const pos = Math.min(+m[1], raw.length);
+      const before = raw.slice(0, pos);
+      const line = before.split('\n').length;
+      const col = pos - before.lastIndexOf('\n');
+      throw new Error(`第 ${line} 行第 ${col} 列附近格式有误（${e.message.replace(/^JSON\.parse: /,'')}）`);
+    }
+    throw e;
+  }
+}
+
+function sortKeysDeep(v){
+  if(Array.isArray(v)) return v.map(sortKeysDeep);
+  if(v && typeof v === 'object'){
+    const o = {};
+    Object.keys(v).sort().forEach(k => { o[k] = sortKeysDeep(v[k]); });
+    return o;
+  }
+  return v;
+}
+
+function highlightJson(text){
+  return esc(text).replace(
+    /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([{}\[\],])/g,
+    (m, str, colon, kw, num, punc) => {
+      if(str) return colon
+        ? `<span class="j-key">${str}</span><span class="j-punc">${colon}</span>`
+        : `<span class="j-str">${str}</span>`;
+      if(kw) return `<span class="${kw === 'null' ? 'j-null' : 'j-bool'}">${kw}</span>`;
+      if(num) return `<span class="j-num">${num}</span>`;
+      return `<span class="j-punc">${punc}</span>`;
+    });
+}
+
+function jsonIndentUnit(){
+  const v = $('json-indent').value;
+  return v === 'tab' ? '\t' : parseInt(v, 10);
+}
+
+/** 解析失败时自动尝试还原反斜杠转义；结果仍是 JSON 文本时再解一层 */
+function jsonParseSmart(text, loose){
+  let val, firstErr;
+  try{
+    val = jsonParse(text, loose);
+  }catch(e1){
+    firstErr = e1;
+    // 候选一：纯反转义（应对 {\"a\":1} 这类整串被转义的日志文本）
+    // 候选二：拼接串还原（应对 "{\n" + "  \"a\":1\n" + "}" 这类 Java 拼接）
+    const cands = [unescapeStr(text), cleanEscaped(text)];
+    let ok = false;
+    for(const c of cands){
+      if(!c || c === text) continue;
+      try{ val = jsonParse(c, loose); ok = true; break; }catch{}
+    }
+    if(!ok) throw firstErr;
+  }
+  // 形如 "{\"a\":1}" 的双层转义：结果仍是 JSON 文本则再解一层
+  let guard = 0;
+  while(typeof val === 'string' && /^\s*[\[{]/.test(val) && guard++ < 3){
+    try{ val = jsonParse(val, loose); }catch{ break; }
+  }
+  return val;
+}
+
+function runJson(mode){
+  const src = jsonIn.value;
+  if(!src.trim()){
+    jsonOut.textContent = '';
+    $('json-stat-out').textContent = '0 行';
+    setMsgTo(jsonMsg, '请输入 JSON', 'err');
+    return;
+  }
+  try{
+    let val = jsonParseSmart(src, $('json-loose').checked);
+    if($('json-sort').checked) val = sortKeysDeep(val);
+
+    let text;
+    if(mode === 'min'){
+      text = JSON.stringify(val);
+      jsonOut.innerHTML = highlightJson(text);
+      setMsgTo(jsonMsg, '已压缩为单行', 'ok');
+    }else if(mode === 'escape'){
+      const one = JSON.stringify(val);
+      text = '"' + one.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+      jsonOut.innerHTML = `<span class="j-str">${esc(text)}</span>`;
+      setMsgTo(jsonMsg, '已转义为可直接粘贴的字符串', 'ok');
+    }else{
+      text = JSON.stringify(val, null, jsonIndentUnit());
+      jsonOut.innerHTML = highlightJson(text);
+      const n = text.split('\n').length;
+      setMsgTo(jsonMsg, `格式化完成（${n} 行）`, 'ok');
+    }
+    $('json-stat-out').textContent =
+      text.split('\n').length + ' 行 · ' + text.length.toLocaleString() + ' 字符';
+  }catch(e){
+    jsonOut.textContent = '';
+    jsonOut.innerHTML = '';
+    $('json-stat-out').textContent = '0 行';
+    setMsgTo(jsonMsg, '解析失败：' + e.message, 'err');
+  }
+}
+
+const jsonUpdGutter = bindEditor(jsonIn, $('json-gutter'), $('json-stat-in'));
+
+$('json-btn-format').onclick = () => runJson('format');
+$('json-btn-min').onclick = () => runJson('min');
+$('json-btn-escape').onclick = () => runJson('escape');
+$('json-btn-clear').onclick = () => { jsonIn.value = ''; jsonOut.textContent = ''; jsonUpdGutter(); $('json-stat-out').textContent = '0 行'; setMsgTo(jsonMsg, '已清空'); jsonIn.focus(); };
+$('json-btn-copy').onclick = () => copyText(jsonOut.textContent, jsonMsg);
+$('json-btn-paste').onclick = async () => {
+  try{ jsonIn.value = await navigator.clipboard.readText(); jsonUpdGutter(); runJson('format'); }
+  catch{ setMsgTo(jsonMsg, '浏览器不允许读取剪贴板，请手动 Ctrl+V', 'err'); jsonIn.focus(); }
+};
+$('json-btn-download').onclick = () => downloadText(jsonOut.textContent, 'data_' + stamp() + '.json', jsonMsg);
+['json-indent', 'json-sort', 'json-loose'].forEach(id => {
+  const el = $(id);
+  el.addEventListener('input', () => { if(jsonIn.value.trim()) runJson('format'); });
+  el.addEventListener('change', () => { if(jsonIn.value.trim()) runJson('format'); });
+});
+
+const JSON_SAMPLE = `{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "total": 128,
+    "list": [
+      { "id": 165657, "mobile": "13800000001", "cityId": 310100, "state": 1, "addTime": "2026-10-21 10:22:00" },
+      { "id": 6281672, "mobile": "13800000002", "cityId": 310100, "state": 2, "addTime": "2026-10-20 18:05:11" }
+    ],
+    "extra": null,
+    "ok": true
+  }
+}`;
+
+$('json-btn-sample').onclick = () => { jsonIn.value = JSON_SAMPLE; jsonUpdGutter(); runJson('format'); };
+
+/* ============================================================
+ * 9. URL 编解码
+ * ============================================================ */
+const urlIn = $('url-input'), urlOut = $('url-output'), urlMsg = $('url-msg');
+
+function urlEncode(s, scope){
+  if(scope === 'uri') return encodeURI(s);
+  if(scope === 'form'){
+    return encodeURIComponent(s)
+      .replace(/%20/g, '+')
+      .replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  }
+  return encodeURIComponent(s);
+}
+
+function urlDecode(s, scope, plusAsSpace){
+  let t = plusAsSpace || scope === 'form' ? s.replace(/\+/g, ' ') : s;
+  try{
+    return scope === 'uri' ? decodeURI(t) : decodeURIComponent(t);
+  }catch(e){
+    const bad = t.match(/%(?![0-9A-Fa-f]{2})/);
+    if(bad){
+      const idx = t.indexOf(bad[0]);
+      const before = t.slice(0, idx);
+      const line = before.split('\n').length;
+      const col = idx - before.lastIndexOf('\n');
+      throw new Error(`第 ${line} 行第 ${col} 列的 "${bad[0]}" 不是合法的百分号转义（应为 %XX 两位十六进制）`);
+    }
+    throw new Error('解码失败：' + e.message);
+  }
+}
+
+function highlightUrl(text){
+  // 只把 % 号标红，十六进制两位保持正文色，避免整行通红难读
+  return esc(text).replace(/%([0-9A-Fa-f]{2})/g,
+    (m, hex) => `<span class="u-enc">%</span>${hex}`);
+}
+
+function runUrl(mode){
+  const raw = urlIn.value;
+  if(!raw.trim()){
+    urlOut.textContent = '';
+    $('url-stat-out').textContent = '0 字符';
+    setMsgTo(urlMsg, '请输入内容', 'err');
+    return;
+  }
+  const scope = $('url-scope').value;
+  const plusAsSpace = $('url-plus').checked;
+  const src = raw.trim();
+
+  try{
+    let out, note;
+    if(mode === 'auto'){
+      const pctCount = (src.match(/%[0-9A-Fa-f]{2}/g) || []).length;
+      if(pctCount > 0){
+        try{
+          out = urlDecode(src, scope, plusAsSpace);
+          note = '识别为已编码内容，已解码';
+        }catch{
+          out = urlEncode(src, scope);
+          note = '解码失败，已改为编码';
+        }
+      }else{
+        out = urlEncode(src, scope);
+        note = '识别为原文，已编码';
+      }
+    }else if(mode === 'encode'){
+      out = urlEncode(src, scope);
+      note = '编码完成';
+    }else{
+      out = urlDecode(src, scope, plusAsSpace);
+      note = '解码完成';
+    }
+
+    urlOut.innerHTML = highlightUrl(out);
+    $('url-stat-out').textContent = out.length.toLocaleString() + ' 字符';
+    setMsgTo(urlMsg, note + `（${src.length} → ${out.length} 字符）`, 'ok');
+  }catch(e){
+    urlOut.textContent = '';
+    urlOut.innerHTML = '';
+    $('url-stat-out').textContent = '0 字符';
+    setMsgTo(urlMsg, e.message, 'err');
+  }
+}
+
+const urlUpdGutter = bindEditor(urlIn, $('url-gutter'), $('url-stat-in'));
+
+$('url-btn-encode').onclick = () => runUrl('encode');
+$('url-btn-decode').onclick = () => runUrl('decode');
+$('url-btn-auto').onclick = () => runUrl('auto');
+$('url-btn-clear').onclick = () => { urlIn.value = ''; urlOut.textContent = ''; urlUpdGutter(); $('url-stat-out').textContent = '0 字符'; setMsgTo(urlMsg, '已清空'); urlIn.focus(); };
+$('url-btn-copy').onclick = () => copyText(urlOut.textContent, urlMsg);
+$('url-btn-paste').onclick = async () => {
+  try{ urlIn.value = await navigator.clipboard.readText(); urlUpdGutter(); runUrl('auto'); }
+  catch{ setMsgTo(urlMsg, '浏览器不允许读取剪贴板，请手动 Ctrl+V', 'err'); urlIn.focus(); }
+};
+['url-scope', 'url-plus'].forEach(id => {
+  const el = $(id);
+  el.addEventListener('input', () => { if(urlIn.value.trim()) runUrl('auto'); });
+  el.addEventListener('change', () => { if(urlIn.value.trim()) runUrl('auto'); });
+});
+
+const URL_SAMPLE = '{"cityName":"上海市","keyword":"跑腿 配送&加急","page":1,"tags":["尊享达","U种兵"]}';
+$('url-btn-sample').onclick = () => { urlIn.value = URL_SAMPLE; urlUpdGutter(); runUrl('encode'); };
+
+/* ============================================================
+ * 10. 侧边栏与快捷键
+ * ============================================================ */
+let currentTool = 'sql';
+
+function switchTool(name){
+  if(!$('tool-' + name)) return;
+  currentTool = name;
+  document.querySelectorAll('.nav-item').forEach(b => {
+    b.classList.toggle('active', b.dataset.tool === name);
+  });
+  document.querySelectorAll('.tool').forEach(t => {
+    t.classList.toggle('active', t.id === 'tool-' + name);
+  });
+  try{ history.replaceState(null, '', '#' + name); }catch{}
+  const focusMap = { sql: inputEl, json: jsonIn, url: urlIn };
+  if(focusMap[name]) focusMap[name].focus();
+}
+
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('.nav-item');
+  if(b) switchTool(b.dataset.tool);
+});
+
+function runCurrent(){
+  if(currentTool === 'sql') runFormat();
+  else if(currentTool === 'json') runJson('format');
+  else runUrl('auto');
+}
+
+document.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey;
+  if(!mod) return;
+  if(e.key === 'Enter'){ e.preventDefault(); runCurrent(); return; }
+  if(e.key === '1'){ e.preventDefault(); switchTool('sql'); }
+  if(e.key === '2'){ e.preventDefault(); switchTool('json'); }
+  if(e.key === '3'){ e.preventDefault(); switchTool('url'); }
+});
+
+/* 初始化 */
+syncLabels();
+{
+  const h = (location.hash || '').replace('#', '');
+  if(['sql', 'json', 'url'].includes(h)) switchTool(h);
+}
+/* 被工作台 iframe 嵌入时切换为紧凑布局（跨域访问 top 会抛错，忽略即可） */
+try{
+  if(window.self !== window.top || /[?&]embed=1\b/.test(location.search)){
+    document.body.classList.add('embed');
+  }
+}catch(e){
+  document.body.classList.add('embed');
+}
+</script>
+</body>
+</html>

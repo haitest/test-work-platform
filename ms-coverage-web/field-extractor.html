@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>字段提取工具 · JSON / 文本</title>
+<style>
+  :root{
+    --bg:#f6f7f9;
+    --panel:#ffffff;
+    --ink:#1f2328;
+    --ink-2:#5b636e;
+    --ink-3:#8b939e;
+    --line:#e3e6ea;
+    --line-2:#eef0f3;
+    --brand:#2f6fed;
+    --brand-soft:#eaf1ff;
+    --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Consolas,"Courier New",monospace;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    overflow:hidden;
+  }
+  .app{display:flex;flex-direction:column;height:100%;min-height:0}
+
+  .tool-bar{
+    padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .tool-bar .tool-name{font-size:14.5px;font-weight:650;letter-spacing:.2px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+  button,select{
+    font:inherit;font-size:13px;color:var(--ink);background:var(--panel);
+    border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  button:hover,select:hover{border-color:#cfd5dd;background:#fafbfc}
+  button:active{transform:translateY(.5px)}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  button.primary:hover{background:#2560d8;border-color:#2560d8}
+  button.ghost{background:transparent;border-color:transparent;color:var(--ink-2)}
+  button.ghost:hover{background:#f0f2f5;color:var(--ink)}
+  .opts{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2)}
+  .opts select{padding:5px 8px}
+  .opts input[type=text]{
+    font:inherit;font-size:12.5px;font-family:var(--mono);padding:5px 8px;width:170px;
+    border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);outline:0;
+  }
+  .opts input[type=text]:focus{border-color:var(--brand)}
+  .opts input[type=text].narrow{width:90px}
+  .switch{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;
+    padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:12.5px;color:var(--ink-2)}
+  .switch input{accent-color:var(--brand);margin:0}
+
+  .seg{display:inline-flex;background:#f0f2f5;border-radius:9px;padding:2px;gap:2px}
+  .seg button{border:0;background:transparent;padding:5px 11px;border-radius:7px;font-size:12.5px;color:var(--ink-2)}
+  .seg button:hover{background:transparent;color:var(--ink)}
+  .seg button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(20,30,50,.10)}
+
+  .work{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+  .pane{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  }
+  .pane-head{
+    display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line-2);
+    font-size:12.5px;color:var(--ink-2);background:#fcfcfd;
+  }
+  .pane-head b{color:var(--ink);font-weight:600;font-size:12.5px}
+  .pane-head .spacer{margin-left:auto}
+  .pane-head button{padding:4px 8px;font-size:12px;border-radius:6px}
+  .pane-head button.primary{padding:4px 10px}
+  .editor{position:relative;flex:1;min-height:0;display:flex}
+  textarea{
+    flex:1;width:100%;border:0;outline:0;resize:none;padding:12px 14px;
+    font-family:var(--mono);font-size:13px;line-height:1.65;tab-size:4;
+    background:transparent;color:var(--ink);white-space:pre;overflow:auto;
+  }
+  textarea::placeholder{color:var(--ink-3)}
+  textarea.wrap{white-space:pre-wrap;word-break:break-all}
+  .gutter{
+    width:46px;flex:0 0 46px;padding:12px 6px 12px 0;text-align:right;
+    font-family:var(--mono);font-size:13px;line-height:1.65;color:#b7bdc6;
+    background:#fbfbfc;border-right:1px solid var(--line-2);
+    overflow:hidden;user-select:none;
+  }
+  .gutter div{height:1.65em}
+  .out-wrap{flex:1;min-height:0;overflow:auto;padding:12px 14px;
+    font-family:var(--mono);font-size:13px;line-height:1.65;white-space:pre;tab-size:4}
+  .out-wrap code{display:block}
+  .out-wrap.wrap{white-space:pre-wrap;word-break:break-all}
+  .out-empty{color:var(--ink-3);font-style:italic}
+
+  .tool-foot{
+    display:flex;align-items:center;gap:14px;padding:0 18px 12px;font-size:12px;color:var(--ink-3);
+    flex-wrap:wrap;
+  }
+  .tool-foot .dot{width:4px;height:4px;border-radius:50%;background:#cfd5dd}
+  .tool-foot .msg{color:var(--ink-2)}
+  .tool-foot .msg.err{color:#c0392b}
+  .tool-foot .msg.ok{color:#0a7d3c}
+  kbd{font-family:var(--mono);font-size:11px;background:#f0f2f5;border:1px solid var(--line);
+    border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--ink-2)}
+
+  /* 被工作台 iframe 嵌入时：紧凑布局 */
+  body.embed .tool-bar{padding:9px 16px}
+  body.embed .work{padding:10px;gap:10px}
+  body.embed .tool-foot{padding:0 16px 8px}
+
+  @media (max-width:960px){
+    .work{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="tool-bar">
+    <span class="tool-name">字段提取工具</span>
+    <div class="toolbar">
+      <div class="seg" id="fmt-seg">
+        <button data-fmt="json" class="on">JSON</button>
+        <button data-fmt="text">文本</button>
+      </div>
+      <label class="opts" id="opt-field">字段路径
+        <input type="text" id="field-path" placeholder="id / data.list.name / items[0].id" spellcheck="false">
+      </label>
+      <label class="opts" id="opt-sep" hidden>分隔符
+        <select id="sep">
+          <option value="=">=</option>
+          <option value=":">:</option>
+          <option value=",">,</option>
+          <option value="|">|</option>
+          <option value="&#9;">Tab</option>
+          <option value=" ">空格</option>
+          <option value="custom">自定义</option>
+        </select>
+      </label>
+      <input type="text" id="sep-custom" class="narrow" hidden placeholder="自定义分隔符" spellcheck="false">
+      <label class="opts" id="opt-col" hidden>取列
+        <select id="col">
+          <option value="1">第 1 列</option>
+          <option value="2">第 2 列</option>
+          <option value="3">第 3 列</option>
+          <option value="4">第 4 列</option>
+          <option value="5">第 5 列</option>
+          <option value="6">第 6 列</option>
+          <option value="last" selected>最后一列</option>
+        </select>
+      </label>
+      <label class="switch"><input type="checkbox" id="dedupe" checked> 去重</label>
+      <label class="switch"><input type="checkbox" id="drop-empty" checked> 忽略空值</label>
+      <label class="opts">排序
+        <select id="sort">
+          <option value="keep" selected>保持原序</option>
+          <option value="asc">升序</option>
+          <option value="desc">降序</option>
+        </select>
+      </label>
+      <label class="switch" title="输入或选项变化时自动重新提取"><input type="checkbox" id="auto-run"> 自动提取</label>
+      <button id="btn-run" class="primary">提取 <kbd style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff">Ctrl ↵</kbd></button>
+    </div>
+  </div>
+
+  <div class="work">
+    <section class="pane">
+      <div class="pane-head">
+        <b>输入</b>
+        <span id="stat-in">0 字符</span>
+        <span class="spacer"></span>
+        <button class="ghost" id="btn-sample">示例</button>
+        <button class="ghost" id="btn-paste">粘贴</button>
+        <button class="ghost" id="btn-clear">清空</button>
+      </div>
+      <div class="editor">
+        <div class="gutter" id="gutter"></div>
+        <textarea id="input" class="wrap" spellcheck="false"
+          placeholder="粘贴 JSON（数组 / 对象 / 嵌套均可，支持注释与尾逗号），或粘贴文本（每行一条记录）…"></textarea>
+      </div>
+    </section>
+
+    <section class="pane">
+      <div class="pane-head">
+        <b>输出</b>
+        <span id="stat-out">0 个值</span>
+        <span class="spacer"></span>
+        <button class="primary" id="btn-copy" title="复制全部提取结果">一键复制</button>
+        <button class="ghost" id="btn-download">下载 .txt</button>
+      </div>
+      <div class="out-wrap wrap"><code id="output"></code></div>
+    </section>
+  </div>
+
+  <div class="tool-foot">
+    <span class="msg" id="msg">就绪</span>
+    <span class="dot"></span>
+    <span id="hint-json">JSON：字段路径如 <code>id</code>、<code>data.list.name</code>、<code>items[0].id</code>；单层 key 就近匹配</span>
+    <span id="hint-text" hidden>文本：填字段名按「字段名 + 分隔符」逐行提取（支持 | 分隔多个）；留空则按分隔符切分取列</span>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let currentFmt = 'json';
+let lastResult = '';
+
+/* ============ 行号栏 + 字符统计 ============ */
+function bindEditor(ta, gutter, statEl){
+  const upd = () => {
+    const n = ta.value.split('\n').length;
+    let h = '';
+    for(let i = 1; i <= n; i++) h += `<div>${i}</div>`;
+    gutter.innerHTML = h;
+    statEl.textContent = ta.value.length + ' 字符';
+  };
+  ta.addEventListener('input', upd);
+  return upd;
+}
+const updIn = bindEditor($('input'), $('gutter'), $('stat-in'));
+
+function setMsg(text, kind){
+  const el = $('msg');
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+/* ============ 复制 / 下载 ============ */
+async function copyText(txt){
+  if(!txt.trim()){ setMsg('没有可复制的内容', 'err'); return; }
+  try{
+    await navigator.clipboard.writeText(txt);
+    setMsg('已复制 ' + txt.split('\n').length + ' 行到剪贴板', 'ok');
+  }catch{
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove();
+    setMsg('已复制 ' + txt.split('\n').length + ' 行到剪贴板', 'ok');
+  }
+}
+
+function downloadText(txt){
+  if(!txt.trim()){ setMsg('没有可下载的内容', 'err'); return; }
+  const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '字段提取结果.txt';
+  a.click(); URL.revokeObjectURL(a.href);
+  setMsg('已下载 字段提取结果.txt', 'ok');
+}
+
+/* ============ JSON 容错解析 ============ */
+function stripComments(src){
+  let out = '', inStr = false, esc = false;
+  for(let i = 0; i < src.length; i++){
+    const c = src[i];
+    if(inStr){
+      out += c;
+      if(esc){ esc = false; continue; }
+      if(c === '\\'){ esc = true; continue; }
+      if(c === '"') inStr = false;
+      continue;
+    }
+    if(c === '"'){ inStr = true; out += c; continue; }
+    if(c === '/' && src[i+1] === '/'){ while(i < src.length && src[i] !== '\n') i++; i--; continue; }
+    if(c === '/' && src[i+1] === '*'){ i += 2; while(i < src.length - 1 && !(src[i] === '*' && src[i+1] === '/')) i++; i++; continue; }
+    out += c;
+  }
+  return out;
+}
+
+function unescapeJsonStr(str){
+  return str.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g, (m, e) => {
+    if(e.length > 1) return String.fromCharCode(parseInt(e.slice(1), 16));
+    switch(e){
+      case 'n': return '\n';
+      case 't': return '\t';
+      case 'r': return '';
+      case 'b': return '\b';
+      case 'f': return '\f';
+      case '"': return '"';
+      case '\\': return '\\';
+      default: return e;
+    }
+  });
+}
+
+function tryParseJson(s){
+  try{ return JSON.parse(s); }catch{ return undefined; }
+}
+
+/** 字符串套 JSON（如复制自 Java 代码的转义串）：递归解开 */
+function unwrapJsonString(v){
+  let depth = 0;
+  while(typeof v === 'string' && depth++ < 5){
+    const t = v.trim();
+    if(!((t.startsWith('{') && t.endsWith('}')) || (t.startsWith('[') && t.endsWith(']')))) break;
+    const n = tryParseJson(t);
+    if(n === undefined) break;
+    v = n;
+  }
+  return v;
+}
+
+function parseJson(raw){
+  let s = raw.trim();
+  let v = tryParseJson(s);
+  if(v === undefined){
+    // 宽松：去注释、尾逗号
+    v = tryParseJson(stripComments(s).replace(/,\s*([}\]])/g, '$1'));
+  }
+  // 整串被转义包裹（如 Java 字符串形态）先反转义
+  if(v === undefined && s.startsWith('"') && s.endsWith('"') && s.length >= 2){
+    v = tryParseJson(unescapeJsonStr(s.slice(1, -1)));
+  }
+  if(v === undefined) throw new Error('JSON 解析失败');
+  return unwrapJsonString(v);
+}
+
+/* ============ JSON 路径提取 ============ */
+function parsePath(p){
+  return p.replace(/\[(\d+)\]/g, '.$1').split('.').map(s => s.trim()).filter(Boolean);
+}
+
+function valToStr(v){
+  if(v === null || v === undefined) return '';
+  if(typeof v === 'string') return v;
+  if(typeof v === 'number' || typeof v === 'boolean') return String(v);
+  return JSON.stringify(v);
+}
+
+function collectJsonValues(root, segs){
+  const out = [];
+  if(segs.length === 1 && !/^\d+$/.test(segs[0])){
+    // 单层 key：就近匹配——当前对象有该 key 即取，没有才向深处找，避免嵌套同名 key 混入
+    const key = segs[0];
+    (function scan(n){
+      if(Array.isArray(n)){ n.forEach(scan); return; }
+      if(n && typeof n === 'object'){
+        if(key in n){
+          out.push(n[key]);
+        }else{
+          Object.values(n).forEach(scan);
+        }
+      }
+    })(root);
+    return out;
+  }
+  // 多段路径：逐层精确匹配，数组自动展开
+  (function step(n, i){
+    if(i >= segs.length){ out.push(n); return; }
+    const seg = segs[i];
+    if(Array.isArray(n)){
+      if(/^\d+$/.test(seg)){
+        const idx = Number(seg);
+        if(idx < n.length) step(n[idx], i + 1);
+      }else{
+        n.forEach(item => step(item, i));
+      }
+      return;
+    }
+    if(n && typeof n === 'object' && seg in n) step(n[seg], i + 1);
+  })(root, 0);
+  return out;
+}
+
+/* ============ 文本提取 ============ */
+function escapeRegExp(s){
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function getSep(){
+  const v = $('sep').value;
+  if(v === 'custom') return $('sep-custom').value || ',';
+  return v;
+}
+
+function collectTextValues(text){
+  const field = $('field-path').value.trim();
+  const sep = getSep();
+  const out = [];
+  const lines = text.split(/\r\n?|\n/);
+  if(field){
+    // 键值对模式：支持 | 分隔多个字段名
+    const keys = field.split('|').map(s => s.trim()).filter(Boolean);
+    if(!keys.length) return out;
+    const re = new RegExp('(?:^|[^\\w])(' + keys.map(escapeRegExp).join('|') + ')\\s*'
+      + escapeRegExp(sep) + '\\s*(.*)$');
+    for(const line of lines){
+      const m = line.match(re);
+      if(m) out.push(m[2].trim());
+    }
+  }else{
+    // 按列切分模式
+    const colSel = $('col').value;
+    const idx = colSel === 'last' ? -1 : Number(colSel) - 1;
+    for(const line of lines){
+      if(line.trim() === '') continue;
+      const parts = line.split(sep);
+      const v = idx === -1 ? parts[parts.length - 1] : parts[idx];
+      out.push(v === undefined ? '' : v.trim());
+    }
+  }
+  return out;
+}
+
+/* ============ 后处理（空值 / 去重 / 排序） ============ */
+function postProcess(values){
+  let out = values.map(valToStr);
+  if($('drop-empty').checked) out = out.filter(v => v.trim() !== '');
+  if($('dedupe').checked) out = [...new Set(out)];
+  const sort = $('sort').value;
+  if(sort === 'asc') out.sort((a, b) => a.localeCompare(b, 'zh-CN', {numeric: true, sensitivity: 'base'}));
+  else if(sort === 'desc') out.sort((a, b) => b.localeCompare(a, 'zh-CN', {numeric: true, sensitivity: 'base'}));
+  return out;
+}
+
+/* ============ 主流程 ============ */
+function run(){
+  const raw = $('input').value;
+  if(!raw.trim()){
+    lastResult = '';
+    $('output').innerHTML = '<span class="out-empty">（无内容）</span>';
+    $('stat-out').textContent = '0 个值';
+    setMsg('请先粘贴要提取的字符串', 'err');
+    return;
+  }
+  try{
+    let values;
+    if(currentFmt === 'json'){
+      const pathStr = $('field-path').value.trim();
+      if(!pathStr){ setMsg('请填写要提取的字段路径', 'err'); return; }
+      values = collectJsonValues(parseJson(raw), parsePath(pathStr));
+    }else{
+      values = collectTextValues(raw);
+    }
+    lastResult = postProcess(values).join('\n');
+    if(lastResult === ''){
+      $('output').innerHTML = '<span class="out-empty">（未提取到值，请检查字段路径 / 分隔符）</span>';
+    }else{
+      $('output').textContent = lastResult;
+    }
+    $('stat-out').textContent = values.length + ' 个值' + ($('dedupe').checked && lastResult.split('\n').length !== values.length
+      ? ' · 去重后 ' + lastResult.split('\n').length + ' 个' : '');
+    setMsg('提取完成', 'ok');
+  }catch(e){
+    lastResult = '';
+    $('output').innerHTML = '<span class="out-empty">（—）</span>';
+    $('stat-out').textContent = '0 个值';
+    setMsg('提取失败：' + e.message, 'err');
+  }
+}
+
+/* ============ 格式切换 ============ */
+function setFmt(fmt){
+  currentFmt = fmt;
+  document.querySelectorAll('#fmt-seg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.fmt === fmt);
+  });
+  const isJson = fmt === 'json';
+  const optField = $('opt-field');
+  optField.firstChild.textContent = isJson ? '字段路径 ' : '字段名 ';
+  $('field-path').placeholder = isJson
+    ? 'id / data.list.name / items[0].id'
+    : '如 userId（支持 | 分隔多个，留空按列提取）';
+  $('opt-sep').hidden = isJson;
+  $('sep-custom').hidden = isJson || $('sep').value !== 'custom';
+  $('opt-col').hidden = isJson;
+  $('hint-json').hidden = !isJson;
+  $('hint-text').hidden = isJson;
+  $('input').placeholder = isJson
+    ? '粘贴 JSON（数组 / 对象 / 嵌套均可，支持注释与尾逗号）…'
+    : '粘贴文本，每行一条记录，如 userId=1001…';
+  if($('auto-run').checked) run();
+}
+
+/* ============ 示例 ============ */
+function fillSample(){
+  if(currentFmt === 'json'){
+    $('input').value = [
+      '[',
+      '  // MeterSphere 用例执行结果（示例）',
+      '  {"num": 1, "name": "登录-正常流程", "status": "success", "owner": {"id": 101, "name": "张三"}},',
+      '  {"num": 2, "name": "登录-密码错误", "status": "fail",    "owner": {"id": 102, "name": "李四"}},',
+      '  {"num": 3, "name": "下单-创建订单", "status": "success", "owner": {"id": 101, "name": "张三"},}',
+      ']'
+    ].join('\n');
+    $('field-path').value = 'name';
+  }else{
+    $('input').value = [
+      'userId=1001',
+      'userId=1002',
+      'userId=1001',
+      'userId=1003'
+    ].join('\n');
+    $('field-path').value = 'userId';
+    $('sep').value = '=';
+  }
+  updIn();
+  run();
+}
+
+/* ============ 事件绑定 ============ */
+$('fmt-seg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if(b) setFmt(b.dataset.fmt);
+});
+$('btn-run').addEventListener('click', run);
+$('btn-copy').addEventListener('click', () => copyText(lastResult));
+$('btn-download').addEventListener('click', () => downloadText(lastResult));
+$('btn-sample').addEventListener('click', fillSample);
+$('btn-paste').addEventListener('click', () => {
+  navigator.clipboard.readText().then(t => { $('input').value = t; updIn(); if($('auto-run').checked) run(); })
+    .catch(() => setMsg('读取剪贴板失败，请手动粘贴', 'err'));
+});
+$('btn-clear').addEventListener('click', () => {
+  $('input').value = '';
+  updIn();
+  lastResult = '';
+  $('output').innerHTML = '<span class="out-empty">（无内容）</span>';
+  $('stat-out').textContent = '0 个值';
+  setMsg('已清空');
+});
+$('sep').addEventListener('change', () => {
+  $('sep-custom').hidden = currentFmt === 'json' || $('sep').value !== 'custom';
+  if($('auto-run').checked) run();
+});
+
+// 自动提取：输入与选项变化时防抖重跑
+let autoTimer = null;
+function scheduleRun(){
+  if(!$('auto-run').checked) return;
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(run, 300);
+}
+['input', 'field-path', 'sep-custom'].forEach(id => {
+  $(id).addEventListener('input', scheduleRun);
+});
+['sep', 'col', 'sort', 'dedupe', 'drop-empty', 'auto-run'].forEach(id => {
+  $(id).addEventListener('change', () => { if($('auto-run').checked) run(); });
+});
+
+// Ctrl + Enter 执行提取
+document.addEventListener('keydown', e => {
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+    e.preventDefault();
+    run();
+  }
+});
+
+/* 初始化 */
+updIn();
+setFmt('json');
+setMsg('就绪');
+
+/* 被工作台 iframe 嵌入时切换为紧凑布局（跨域访问 top 会抛错，忽略即可） */
+try{
+  if(window.self !== window.top || /[?&]embed=1\b/.test(location.search)){
+    document.body.classList.add('embed');
+  }
+}catch(e){
+  document.body.classList.add('embed');
+}
+</script>
+</body>
+</html>

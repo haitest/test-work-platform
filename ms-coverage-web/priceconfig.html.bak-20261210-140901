@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计价配置全景查询</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #333; padding: 20px 24px; }
+h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.subtitle { color: #888; font-size: 13px; margin-bottom: 18px; }
+.card { background: #fff; border-radius: 8px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.card-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; color: #1a1a1a; }
+.hint { color: #999; font-size: 12px; margin-top: 10px; line-height: 1.6; }
+label { font-size: 13px; color: #555; display: block; margin-bottom: 4px; }
+input, select { padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px; }
+input:focus, select:focus { outline: none; border-color: #4096ff; box-shadow: 0 0 0 2px rgba(64,150,255,0.1); }
+.btn { padding: 8px 18px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; transition: all .2s; }
+.btn-primary { background: #4096ff; color: #fff; }
+.btn-primary:hover { background: #1677ff; }
+.btn-primary:disabled { background: #d9d9d9; cursor: not-allowed; }
+.btn-secondary { background: #f5f5f5; color: #333; border: 1px solid #d9d9d9; }
+.btn-secondary:hover { background: #e8e8e8; }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+
+.auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.auth-panel { border: 1px solid #eee; border-radius: 8px; padding: 12px 14px; background: #fcfcfd; }
+.auth-panel.optional { opacity: .6; }
+.auth-head { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.auth-dom { font-family: monospace; font-size: 11px; color: #999; font-weight: 400; }
+.auth-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.auth-row input { flex: 1; min-width: 0; }
+.badge { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 500; }
+.badge-ok { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+.badge-err { background: #fff2f0; color: #ff4d4f; border: 1px solid #ffccc7; }
+.badge-wait { background: #e6f4ff; color: #1677ff; border: 1px solid #91caff; }
+.badge-empty { background: #f5f5f5; color: #8c8c8c; border: 1px solid #d9d9d9; }
+
+.query-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.query-row .fg { display: flex; flex-direction: column; }
+.query-row .fg.grow { flex: 1; min-width: 140px; }
+
+.summary { font-size: 13px; color: #444; line-height: 1.8; }
+.acct-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.acct-item { background: #fafafa; border: 1px solid #f0f0f0; border-radius: 6px; padding: 8px 14px; min-width: 120px; }
+.acct-k { font-size: 11px; color: #999; }
+.acct-v { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-top: 2px; word-break: break-all; }
+.acct-err { color: #ff4d4f; font-size: 12px; margin-top: 10px; line-height: 1.7; }
+
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.filter-btn { padding: 4px 14px; border: 1px solid #d9d9d9; background: #fafafa; border-radius: 14px; font-size: 12px; color: #555; cursor: pointer; }
+.filter-btn.active { background: #4096ff; border-color: #4096ff; color: #fff; }
+.toolbar .spacer { flex: 1; }
+
+details.cat { background: #fff; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: hidden; }
+details.cat > summary { list-style: none; cursor: pointer; padding: 13px 18px; font-size: 15px; font-weight: 600; color: #1a1a1a; background: #fff; display: flex; align-items: center; gap: 10px; }
+details.cat > summary::-webkit-details-marker { display: none; }
+details.cat > summary::before { content: '▸'; color: #bbb; transition: transform .2s; font-size: 13px; }
+details.cat[open] > summary::before { transform: rotate(90deg); }
+.cat-stat { margin-left: auto; font-size: 12px; font-weight: 400; color: #999; }
+.cat-body { padding: 4px 18px 14px; border-top: 1px solid #f5f5f5; }
+
+.sec { border: 1px solid #f0f0f0; border-radius: 8px; margin-top: 12px; overflow: hidden; }
+.sec-head { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: #fafafa; flex-wrap: wrap; }
+.sec-name { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+.sec-path { margin-left: auto; font-family: monospace; font-size: 11px; color: #bbb; }
+.sec-note { padding: 6px 14px; font-size: 12px; color: #fa8c16; background: #fffbf0; }
+.sec-body { padding: 10px 14px; overflow-x: auto; }
+.sec-err { color: #ff4d4f; font-size: 13px; }
+.sec-none { color: #bbb; font-size: 13px; }
+.sec-sendtype { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #fff; border-bottom: 1px solid #f5f5f5; font-size: 13px; color: #555; }
+.sec-sendtype select { padding: 4px 8px; font-size: 13px; }
+.sec-sendtype .st-hint { color: #999; font-size: 12px; }
+pre.raw { background: #f7f8fa; border: 1px solid #eee; border-radius: 6px; padding: 10px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; max-height: 340px; overflow: auto; font-family: 'SFMono-Regular', Consolas, Menlo, monospace; }
+table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.data th, table.data td { border: 1px solid #f0f0f0; padding: 6px 9px; text-align: left; vertical-align: top; word-break: break-all; white-space: nowrap; }
+table.data th { background: #fafafa; font-weight: 600; color: #555; position: sticky; top: 0; }
+table.data tr:nth-child(even) td { background: #fcfcfc; }
+.global-err { background: #fff2f0; border: 1px solid #ffccc7; color: #ff4d4f; padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; display: none; }
+.loading { text-align: center; color: #999; padding: 30px; font-size: 14px; }
+.modal-mask { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1000; }
+.modal-mask.open { display: flex; align-items: flex-start; justify-content: center; }
+.modal { background: #fff; border-radius: 10px; width: min(880px, 92vw); max-height: 86vh; margin-top: 6vh; display: flex; flex-direction: column; box-shadow: 0 6px 30px rgba(0,0,0,.25); }
+.modal-head { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 10px; }
+.modal-title { font-size: 15px; font-weight: 600; }
+.modal-x { margin-left: auto; cursor: pointer; border: none; background: none; font-size: 22px; color: #999; line-height: 1; }
+.modal-body { padding: 16px 20px; overflow: auto; }
+.modal-err { color: #ff4d4f; font-size: 13px; margin-bottom: 10px; }
+@media (max-width: 820px) { .auth-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>计价配置全景查询</h1>
+<p class="subtitle">输入 用户类型 + userId + cityId，一键聚合当前后台所有计价相关配置，便于下单后快速核对价格</p>
+
+<div class="global-err" id="globalErr"></div>
+
+<div class="card">
+    <div class="card-title">① 鉴权 <span style="font-weight:400;font-size:12px;color:#999;">（token 仅存于当前页面内存，刷新即失效，不落盘）</span></div>
+    <div class="auth-grid">
+        <div class="auth-panel" id="panel-city">
+            <div class="auth-head">城市后台 <span class="auth-dom">city.test.uupt.com</span> <span class="badge badge-empty" id="st-city">未登录</span></div>
+            <div class="auth-row">
+                <input id="city-user" placeholder="账号 LoginName" autocomplete="off">
+                <input id="city-pass" type="password" placeholder="密码 PassWord" autocomplete="off">
+                <button class="btn btn-secondary btn-sm" onclick="doLogin('city')">登录</button>
+            </div>
+            <div class="auth-row">
+                <input id="city-token" placeholder="或直接粘贴 Bearer 后的 token" autocomplete="off">
+                <button class="btn btn-secondary btn-sm" onclick="pasteToken('city')">使用</button>
+            </div>
+        </div>
+        <div class="auth-panel optional" id="panel-ka">
+            <div class="auth-head">大客后台 <span class="auth-dom">ka-admin.test.uupt.com</span> <span class="badge badge-empty" id="st-ka">未登录</span></div>
+            <div class="auth-row">
+                <input id="ka-user" placeholder="账号 LoginName" autocomplete="off">
+                <input id="ka-pass" type="password" placeholder="密码 PassWord" autocomplete="off">
+                <button class="btn btn-secondary btn-sm" onclick="doLogin('ka')">登录</button>
+            </div>
+            <div class="auth-row">
+                <input id="ka-token" placeholder="或直接粘贴 Bearer 后的 token" autocomplete="off">
+                <button class="btn btn-secondary btn-sm" onclick="pasteToken('ka')">使用</button>
+            </div>
+        </div>
+    </div>
+    <div class="hint" id="authHint">用户 / 商户：仅需<b>城市后台</b>。大客：需同时登录<b>城市后台</b>（计价配置）+ <b>大客后台</b>（余额 / 优惠券 / 计价政策）。</div>
+</div>
+
+<div class="card">
+    <div class="card-title">② 查询</div>
+    <div class="query-row">
+        <div class="fg">
+            <label>用户类型</label>
+            <select id="userType" onchange="onUserTypeChange()">
+                <option value="user">用户</option>
+                <option value="merchant">商户</option>
+                <option value="ka">大客</option>
+            </select>
+        </div>
+        <div class="fg grow">
+            <label>用户 ID (userId)</label>
+            <input id="userId" placeholder="例如 1005202" autocomplete="off">
+        </div>
+        <div class="fg grow">
+            <label>城市 ID (cityId)</label>
+            <input id="cityId" placeholder="例如 250" autocomplete="off">
+        </div>
+        <button class="btn btn-primary" id="queryBtn" onclick="doQuery()">查询</button>
+    </div>
+</div>
+
+<div id="result" style="display:none;">
+    <div class="card"><div class="summary" id="sumText"></div></div>
+    <div class="card" id="accountCard">
+        <div class="card-title">账户信息</div>
+        <div class="acct-grid" id="acctGrid"></div>
+        <div class="acct-err" id="acctErr"></div>
+    </div>
+    <div class="toolbar">
+        <button class="filter-btn active" data-f="all" onclick="setFilter('all')">全部</button>
+        <button class="filter-btn" data-f="data" onclick="setFilter('data')">有数据</button>
+        <button class="filter-btn" data-f="empty" onclick="setFilter('empty')">无配置</button>
+        <button class="filter-btn" data-f="fail" onclick="setFilter('fail')">失败</button>
+        <span class="spacer"></span>
+        <button class="btn btn-secondary btn-sm" onclick="toggleAll(true)">全部展开</button>
+        <button class="btn btn-secondary btn-sm" onclick="toggleAll(false)">全部收起</button>
+    </div>
+    <div id="cats"></div>
+</div>
+
+<div class="modal-mask" id="detailModal" onclick="if(event.target===this)closeDetail()">
+    <div class="modal">
+        <div class="modal-head">
+            <span class="modal-title" id="detailTitle">详情</span>
+            <button class="modal-x" onclick="closeDetail()" title="关闭">&times;</button>
+        </div>
+        <div class="modal-body" id="detailBody"></div>
+    </div>
+</div>
+
+<script>
+const TOKENS = { city: '', ka: '' };
+const DOM_LABEL = { city: '城市后台', ka: '大客后台' };
+let lastData = null;
+let curFilter = 'all';
+let curSendType = '0';
+const SEND_TYPES = [['-999', '全部'], ['0', '帮我送'], ['1', '帮我买'], ['3', '帮我取'], ['4', '帮排队'], ['5', '就近买'], ['18', '来回单']];
+
+function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function setStatus(dom, state, text) {
+    const el = document.getElementById('st-' + dom);
+    el.textContent = text;
+    el.className = 'badge ' + (state === 'ok' ? 'badge-ok' : state === 'err' ? 'badge-err' : state === 'wait' ? 'badge-wait' : 'badge-empty');
+}
+function showGlobalError(msg) {
+    const el = document.getElementById('globalErr');
+    el.textContent = msg; el.style.display = 'block';
+    document.getElementById('result').style.display = 'none';
+}
+
+function onUserTypeChange() {
+    const t = document.getElementById('userType').value;
+    document.getElementById('panel-ka').classList.toggle('optional', t !== 'ka');
+}
+
+async function doLogin(dom) {
+    const loginName = document.getElementById(dom + '-user').value.trim();
+    const password = document.getElementById(dom + '-pass').value;
+    if (!loginName || !password) { alert('请输入 ' + DOM_LABEL[dom] + ' 的账号和密码'); return; }
+    setStatus(dom, 'wait', '登录中...');
+    try {
+        const r = await fetch('/api/price-config/login', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ domain: dom, loginName: loginName, password: password })
+        });
+        const d = await r.json();
+        if (d.ok) {
+            TOKENS[dom] = d.token;
+            document.getElementById(dom + '-token').value = d.token;
+            setStatus(dom, 'ok', '已登录');
+        } else {
+            setStatus(dom, 'err', '失败');
+            alert(DOM_LABEL[dom] + '登录失败：' + (d.message || '未知错误'));
+        }
+    } catch (e) {
+        setStatus(dom, 'err', '失败');
+        alert('登录请求失败：' + e.message);
+    }
+}
+
+function pasteToken(dom) {
+    const t = document.getElementById(dom + '-token').value.trim();
+    if (!t) { alert('请粘贴 token'); return; }
+    TOKENS[dom] = t; setStatus(dom, 'ok', '已粘贴');
+}
+
+async function doQuery() {
+    const userType = document.getElementById('userType').value;
+    const userId = document.getElementById('userId').value.trim();
+    const cityId = document.getElementById('cityId').value.trim();
+    if (!userId || !cityId) { alert('请输入 userId 和 cityId'); return; }
+    const need = (userType === 'ka') ? ['city', 'ka'] : ['city'];
+    const miss = need.filter(d => !TOKENS[d]);
+    if (miss.length) { alert('请先完成鉴权：' + miss.map(d => DOM_LABEL[d]).join('、')); return; }
+
+    const btn = document.getElementById('queryBtn');
+    btn.disabled = true; btn.textContent = '查询中...';
+    document.getElementById('globalErr').style.display = 'none';
+    document.getElementById('result').style.display = 'none';
+    try {
+        const r = await fetch('/api/price-config/query', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userType: userType, userId: userId, cityId: cityId, tokens: TOKENS })
+        });
+        const d = await r.json();
+        if (!d.ok) { showGlobalError(d.error || '查询失败'); return; }
+        lastData = d; render(d);
+    } catch (e) {
+        showGlobalError('请求失败：' + e.message);
+    } finally {
+        btn.disabled = false; btn.textContent = '查询';
+    }
+}
+
+function render(d) {
+    curSendType = String((d.priceRuleCtx && d.priceRuleCtx.sendType) || '0');
+    document.getElementById('result').style.display = 'block';
+    document.getElementById('sumText').innerHTML =
+        '查询时间 <b>' + esc(d.queriedAt) + '</b> · ' + esc(d.userTypeLabel) +
+        ' userId=<b>' + esc(d.userId) + '</b> cityId=<b>' + esc(d.cityId) + '</b> · 共 ' +
+        d.summary.total + ' 项，成功 <b style="color:#52c41a">' + d.summary.ok +
+        '</b>，失败/空 <b style="color:#ff4d4f">' + d.summary.fail + '</b> · 耗时 ' + d.elapsedMs + 'ms';
+    renderAccount(d);
+    renderCats(d.sections);
+}
+
+function renderAccount(d) {
+    const grid = document.getElementById('acctGrid');
+    const keys = Object.keys(d.account || {});
+    if (!keys.length) {
+        grid.innerHTML = '<div style="color:#bbb;font-size:13px;">未解析到账户信息（详见下方错误）</div>';
+    } else {
+        grid.innerHTML = keys.map(k =>
+            '<div class="acct-item"><div class="acct-k">' + esc(k) + '</div><div class="acct-v">' +
+            esc(d.account[k]) + '</div></div>').join('');
+    }
+    const errs = d.accountErrors || [];
+    document.getElementById('acctErr').innerHTML = errs.length
+        ? '账户解析提示：<br>' + errs.map(esc).join('<br>') : '';
+    document.getElementById('accountCard').style.display = '';
+}
+
+function secState(s) {
+    if (!s.ok) return 'fail';
+    if (s.rows && s.rows.length) return 'data';
+    if (s.raw) return 'data';
+    return 'empty';
+}
+
+function jsq(v) {
+    return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+// 列可为字符串（label=key）或对象 {key,label}（label 可重复、key 唯一，用于计价政策4列紧凑）
+function colKey(c) { return (c && typeof c === 'object') ? c.key : c; }
+function colLabel(c) { return (c && typeof c === 'object') ? (c.label != null ? c.label : c.key) : c; }
+function renderTable(s) {
+    const columns = s.columns || [], rows = s.rows || [];
+    const idField = s.detailIdField;
+    const canDetail = idField && columns.some(c => colKey(c) === idField);
+    let h = '<table class="data"><thead><tr>';
+    columns.forEach(c => { h += '<th>' + esc(colLabel(c)) + '</th>'; });
+    if (canDetail) h += '<th>操作</th>';
+    h += '</tr></thead><tbody>';
+    rows.forEach(r => {
+        h += '<tr>';
+        columns.forEach(c => { h += '<td>' + esc(r[colKey(c)]) + '</td>'; });
+        if (canDetail) {
+            const idv = r[idField];
+            h += '<td>' + (idv != null && idv !== ''
+                ? '<button class="btn btn-secondary btn-sm" onclick="showDetail(\'' + jsq(s.key) + '\',\'' + jsq(idv) + '\')">详情</button>'
+                : '') + '</td>';
+        }
+        h += '</tr>';
+    });
+    return h + '</tbody></table>';
+}
+
+function renderSection(s) {
+    const st = secState(s);
+    let badge, body;
+    if (!s.ok) {
+        badge = '<span class="badge badge-err">失败</span>';
+        body = '<div class="sec-err">' + esc(s.message || '查询失败') + '</div>';
+    } else if (s.rows && s.rows.length) {
+        badge = '<span class="badge badge-ok">' + s.count + ' 条</span>';
+        body = renderTable(s);
+    } else if (s.raw) {
+        badge = '<span class="badge badge-ok">详情</span>';
+        body = '<pre class="raw">' + esc(s.raw) + '</pre>';
+    } else {
+        badge = '<span class="badge badge-empty">无配置</span>';
+        body = '<div class="sec-none">该城市/用户下无启用配置</div>';
+    }
+    let sendBar = '';
+    if (s.key === 'userOrderPriceRule') {
+        sendBar = '<div class="sec-sendtype">订单类型(sendType)：' +
+            '<select id="sendTypeSel" onchange="refreshRuleList(this.value)">' +
+            SEND_TYPES.map(function (o) {
+                return '<option value="' + o[0] + '"' + (String(curSendType) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>';
+            }).join('') + '</select>' +
+            '<span class="st-hint" id="ruleHint">切换仅刷新本项</span></div>';
+    }
+    return '<div class="sec" data-state="' + st + '">' +
+        '<div class="sec-head"><span class="sec-name">' + esc(s.name) + '</span>' + badge +
+        '<span class="sec-path" title="' + esc(s.path) + '">' + esc(s.domain) + ' ' + esc(s.path) + '</span></div>' +
+        (s.note ? '<div class="sec-note">' + esc(s.note) + '</div>' : '') +
+        (s.message && s.ok ? '<div class="sec-note" style="color:#999;background:#fafafa;">' + esc(s.message) + '</div>' : '') +
+        sendBar +
+        '<div class="sec-body">' + body + '</div></div>';
+}
+
+function renderCats(sections) {
+    const groups = [];
+    const idx = {};
+    sections.forEach(s => {
+        if (!(s.category in idx)) { idx[s.category] = groups.length; groups.push({ cat: s.category, items: [] }); }
+        groups[idx[s.category]].items.push(s);
+    });
+    document.getElementById('cats').innerHTML = groups.map(g => {
+        let nData = 0, nFail = 0, nEmpty = 0;
+        g.items.forEach(s => { const st = secState(s); if (st === 'data') nData++; else if (st === 'fail') nFail++; else nEmpty++; });
+        const stat = '共 ' + g.items.length + ' 项 · 有数据 ' + nData + (nEmpty ? ' · 空 ' + nEmpty : '') + (nFail ? ' · 失败 ' + nFail : '');
+        return '<details class="cat" open data-cat="' + esc(g.cat) + '"><summary>' + esc(g.cat) +
+            '<span class="cat-stat">' + stat + '</span></summary><div class="cat-body">' +
+            g.items.map(function (s) { return '<div id="sec-wrap-' + s.key + '">' + renderSection(s) + '</div>'; }).join('') + '</div></details>';
+    }).join('');
+    applyFilter();
+}
+
+function setFilter(f) {
+    curFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-f') === f));
+    applyFilter();
+}
+
+function applyFilter() {
+    document.querySelectorAll('.sec').forEach(sec => {
+        const show = (curFilter === 'all') || (sec.getAttribute('data-state') === curFilter);
+        sec.style.display = show ? '' : 'none';
+    });
+    document.querySelectorAll('details.cat').forEach(cat => {
+        const visible = cat.querySelectorAll('.sec:not([style*="display: none"])').length;
+        cat.style.display = visible ? '' : 'none';
+    });
+}
+
+function toggleAll(open) {
+    document.querySelectorAll('details.cat').forEach(d => { d.open = open; });
+}
+
+async function showDetail(key, id) {
+    const body = document.getElementById('detailBody');
+    document.getElementById('detailTitle').textContent = '详情 · ID=' + id;
+    body.innerHTML = '<div class="loading">加载中...</div>';
+    document.getElementById('detailModal').classList.add('open');
+    try {
+        const r = await fetch('/api/price-config/rule-detail', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key: key, id: id, tokens: TOKENS })
+        });
+        const d = await r.json();
+        if (d.name) document.getElementById('detailTitle').textContent = d.name + ' 详情 · ID=' + id;
+        if (!d.ok) {
+            body.innerHTML = '<div class="modal-err">' + esc(d.error || d.message || '查询失败') + '</div>' +
+                (d.raw ? '<pre class="raw">' + esc(d.raw) + '</pre>' : '');
+            return;
+        }
+        if (d.rows && d.rows.length) {
+            body.innerHTML = (d.message ? '<div class="hint" style="margin-bottom:10px;">' + esc(d.message) + '</div>' : '') +
+                renderTable({ columns: d.columns, rows: d.rows, key: '', detailIdField: '' });
+        } else if (d.raw) {
+            body.innerHTML = '<pre class="raw">' + esc(d.raw) + '</pre>';
+        } else {
+            body.innerHTML = '<div class="sec-none">无详情数据</div>';
+        }
+    } catch (e) {
+        body.innerHTML = '<div class="modal-err">请求失败：' + esc(e.message) + '</div>';
+    }
+}
+function closeDetail() {
+    document.getElementById('detailModal').classList.remove('open');
+}
+
+async function refreshRuleList(sendType) {
+    if (!lastData) return;
+    curSendType = String(sendType);
+    const pc = lastData.priceRuleCtx || {};
+    const wrap = document.getElementById('sec-wrap-userOrderPriceRule');
+    const sel = document.getElementById('sendTypeSel');
+    const hint = document.getElementById('ruleHint');
+    if (sel) sel.disabled = true;
+    if (hint) hint.textContent = '刷新中...';
+    try {
+        const r = await fetch('/api/price-config/rule-list', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                key: 'userOrderPriceRule', userType: lastData.userType, cityId: lastData.cityId,
+                gradeId: pc.gradeId, grade: pc.grade, sendType: sendType, tokens: TOKENS
+            })
+        });
+        const d = await r.json();
+        if (!d.name) { alert(d.error || '刷新失败'); if (sel) sel.disabled = false; if (hint) hint.textContent = '切换仅刷新本项'; return; }
+        if (wrap) wrap.innerHTML = renderSection(d);
+        applyFilter();
+    } catch (e) {
+        if (hint) hint.textContent = '刷新失败：' + e.message;
+        if (sel) sel.disabled = false;
+    }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+onUserTypeChange();
+</script>
+</body>
+</html>

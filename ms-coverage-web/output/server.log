@@ -1,0 +1,236 @@
+==================================================
+  MS 场景用例覆盖分析工具
+  访问地址: http://localhost:9527
+  按 Ctrl+C 停止
+==================================================
+
+[批量执行] 开始执行 2 个场景用例...
+  [MS-EXEC] 待执行场景 2 个，集合报告名称: 接口变更场景回归-uupt-middle-driver-20260812-165134  [HTTP] POST /api/run-scenarios HTTP/1.1
+
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [MS-EXEC] 批量执行完成: 共 2 个场景，成功 0 个，失败 2 个，超时 0 个，成功率 0.0%
+[批量执行] 完成。成功率 0.0%
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] POST /api/exec-report-md HTTP/1.1
+  [HTTP] GET / HTTP/1.1
+  [HTTP] GET / HTTP/1.1
+  [HTTP] GET /api/config HTTP/1.1
+
+[分析] 开始执行 MS 覆盖分析...
+  [MS] 拉取 API 定义列表...  [HTTP] POST /api/analyze HTTP/1.1
+
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [MS] 共获取 2856 个 API 定义，开始匹配...
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [HTTP] GET /api/progress HTTP/1.1
+  [MS] 覆盖分析完成: 共 11 个端点，已覆盖 10 个，外部覆盖 0 个，未覆盖 1 个，覆盖率 90.9%
+[分析] 完成。覆盖率 90.9%
+  [HTTP] GET /api/progress HTTP/1.1
+
+[批量执行] 开始执行 56 个场景用例...
+  [MS-EXEC] 待执行场景 56 个，集合报告名称: 接口变更场景回归-uupt-middle-waybill_TWvj-20260812-170340  [HTTP] POST /api/run-scenarios HTTP/1.1
+
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [MS-EXEC] POST /api/api/automation/run/batch 失败: 重试后仍失败 - <urlopen error [WinError 10060] 由于连接方在一段时间后没有正确答复或连接的主机没有反应，连接尝试失败。>
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [HTTP] GET /api/exec-progress HTTP/1.1
+  [MS-EXEC] 批量执行完成: 共 56 个场景，成功 16 个，失败 40 个，超时 0 个，成功率 28.6%
+[批量执行] 完成。成功率 28.6%
+  [HTTP] GET /api/exec-progress HTTP/1.1

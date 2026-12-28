@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时间戳查询</title>
+<style>
+  :root{
+    --bg:#f6f7f9;
+    --panel:#ffffff;
+    --ink:#1f2328;
+    --ink-2:#5b636e;
+    --ink-3:#8b939e;
+    --line:#e3e6ea;
+    --line-2:#eef0f3;
+    --brand:#2f6fed;
+    --brand-soft:#eaf1ff;
+    --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Consolas,"Courier New",monospace;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    overflow:hidden;
+  }
+  .ts-app{display:flex;flex-direction:column;height:100%;min-height:0}
+
+  .tool-bar{
+    padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .tool-bar .tool-name{font-size:14.5px;font-weight:650;letter-spacing:.2px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+  button,select{
+    font:inherit;font-size:13px;color:var(--ink);background:var(--panel);
+    border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  button:hover,select:hover{border-color:#cfd5dd;background:#fafbfc}
+  button:active{transform:translateY(.5px)}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  button.primary:hover{background:#2560d8;border-color:#2560d8}
+  button.ghost{background:transparent;border-color:transparent;color:var(--ink-2)}
+  button.ghost:hover{background:#f0f2f5;color:var(--ink)}
+  .opts{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2)}
+  .opts select{padding:5px 8px}
+  #ts-custom{
+    font-family:var(--mono);font-size:12.5px;padding:5px 8px;width:110px;
+    border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);outline:0;
+  }
+  #ts-custom:focus{border-color:var(--brand)}
+
+  .work{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+  .pane{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  }
+  .pane-head{
+    display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line-2);
+    font-size:12.5px;color:var(--ink-2);background:#fcfcfd;
+  }
+  .pane-head b{color:var(--ink);font-weight:600;font-size:12.5px}
+  .pane-head .spacer{margin-left:auto}
+  .pane-head button{padding:4px 8px;font-size:12px;border-radius:6px}
+  .editor{position:relative;flex:1;min-height:0;display:flex}
+  textarea{
+    flex:1;width:100%;border:0;outline:0;resize:none;padding:12px 14px;
+    font-family:var(--mono);font-size:13px;line-height:1.65;tab-size:4;
+    background:transparent;color:var(--ink);white-space:pre-wrap;word-break:break-all;overflow:auto;
+  }
+  textarea::placeholder{color:var(--ink-3)}
+  .gutter{
+    width:46px;flex:0 0 46px;padding:12px 6px 12px 0;text-align:right;
+    font-family:var(--mono);font-size:13px;line-height:1.65;color:#b7bdc6;
+    background:#fbfbfc;border-right:1px solid var(--line-2);
+    overflow:hidden;user-select:none;
+  }
+  .gutter div{height:1.65em}
+  .out-wrap{flex:1;min-height:0;overflow:auto;padding:12px 14px;
+    font-family:var(--mono);font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-all}
+  .out-wrap code{display:block}
+
+  .ts-in{color:#8b939e}
+  .ts-time{color:var(--ink);font-weight:600}
+  .ts-err{color:#c0392b}
+  .ts-label{color:#8b939e}
+  .ts2-body{padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+  .ts2-label{font-size:12.5px;color:var(--ink-2)}
+  .ts2-body input[type=datetime-local]{
+    font-family:var(--mono);font-size:15px;padding:9px 12px;
+    border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);outline:0;
+  }
+  .ts2-body input[type=datetime-local]:focus{border-color:var(--brand)}
+  .ts2-hint{font-size:12px;color:var(--ink-3)}
+
+  .tool-foot{
+    display:flex;align-items:center;gap:14px;padding:0 18px 12px;font-size:12px;color:var(--ink-3);
+    flex-wrap:wrap;
+  }
+  .tool-foot .dot{width:4px;height:4px;border-radius:50%;background:#cfd5dd}
+  .tool-foot .msg{color:var(--ink-2)}
+  .tool-foot .msg.err{color:#c0392b}
+  .tool-foot .msg.ok{color:#0a7d3c}
+  .tool-foot code{font-family:var(--mono)}
+  kbd{font-family:var(--mono);font-size:11px;background:#f0f2f5;border:1px solid var(--line);
+    border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--ink-2)}
+
+  @media (max-width:960px){
+    .work{grid-template-columns:1fr;grid-template-rows:repeat(4, minmax(0, 1fr))}
+    .tool-bar .tool-name{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="ts-app">
+
+  <div class="tool-bar">
+    <span class="tool-name">时间戳查询</span>
+    <div class="toolbar">
+      <label class="opts">时区
+        <select id="ts-tz">
+          <option value="480" selected>UTC+08:00 北京（东八区）</option>
+          <option value="0">UTC+00:00 伦敦</option>
+          <option value="60">UTC+01:00 巴黎/柏林</option>
+          <option value="180">UTC+03:00 莫斯科</option>
+          <option value="330">UTC+05:30 印度</option>
+          <option value="420">UTC+07:00 曼谷</option>
+          <option value="540">UTC+09:00 东京/首尔</option>
+          <option value="600">UTC+10:00 悉尼</option>
+          <option value="-300">UTC-05:00 纽约</option>
+          <option value="-480">UTC-08:00 洛杉矶</option>
+          <option value="custom">自定义偏移</option>
+        </select>
+      </label>
+      <label class="opts" id="ts-custom-wrap" style="display:none">偏移
+        <input type="text" id="ts-custom" placeholder="如 +5:30 / -3:45" spellcheck="false">
+      </label>
+      <button id="ts-btn-run" class="primary">转换 <kbd style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff">Ctrl ↵</kbd></button>
+    </div>
+  </div>
+
+  <div class="work">
+    <section class="pane">
+      <div class="pane-head">
+        <b>时间戳 → 时间</b>
+        <span id="ts-stat-in"></span>
+        <span class="spacer"></span>
+        <button class="ghost" id="ts-btn-now">当前时间戳</button>
+        <button class="ghost" id="ts-btn-paste">粘贴</button>
+        <button class="ghost" id="ts-btn-clear">清空</button>
+      </div>
+      <div class="editor">
+        <div class="gutter" id="ts-gutter"></div>
+        <textarea id="ts-input" spellcheck="false" placeholder="粘贴时间戳，多个用空格/逗号/换行分隔；秒级（10 位）与毫秒级（13 位）自动识别…"></textarea>
+      </div>
+    </section>
+
+    <section class="pane">
+      <div class="pane-head">
+        <b>转换结果</b>
+        <span id="ts-stat-out">0 条</span>
+        <span class="spacer"></span>
+        <button class="ghost" id="ts-btn-copy">复制</button>
+      </div>
+      <div class="out-wrap"><code id="ts-output"></code></div>
+    </section>
+
+    <section class="pane">
+      <div class="pane-head">
+        <b>时间 → 时间戳</b>
+        <span class="spacer"></span>
+        <button class="ghost" id="ts2-btn-now">此刻</button>
+      </div>
+      <div class="ts2-body">
+        <label class="ts2-label" for="ts2-input">选择时间（按所选时区解释，精确到毫秒）</label>
+        <input type="datetime-local" id="ts2-input" step="0.001">
+        <span class="ts2-hint" id="ts2-tz-hint"></span>
+      </div>
+    </section>
+
+    <section class="pane">
+      <div class="pane-head">
+        <b>转换结果</b>
+        <span class="spacer"></span>
+        <button class="ghost" id="ts2-btn-copy-s">复制秒</button>
+        <button class="ghost" id="ts2-btn-copy-ms">复制毫秒</button>
+      </div>
+      <div class="out-wrap"><code id="ts2-output"></code></div>
+    </section>
+  </div>
+
+  <div class="tool-foot">
+    <span class="msg" id="ts-msg">就绪</span>
+    <span class="dot"></span>
+    <span>秒级（10 位）/ 毫秒级（13 位）按位数自动识别</span>
+    <span class="dot"></span>
+    <span>固定偏移换算，不受本机时区与夏令时影响</span>
+  </div>
+
+</div>
+
+<script>
+/* ============ 通用工具 ============ */
+const $ = id => document.getElementById(id);
+
+function setMsgTo(el, text, kind){
+  el.textContent = text;
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function bindEditor(ta, gutter, statEl){
+  const upd = () => {
+    const n = ta.value.split('\n').length;
+    let h = '';
+    for(let i = 1; i <= n; i++) h += `<div>${i}</div>`;
+    gutter.innerHTML = h;
+    gutter.scrollTop = ta.scrollTop;
+    if(statEl) statEl.textContent = ta.value.length.toLocaleString() + ' 字符 · ' + n + ' 行';
+  };
+  ta.addEventListener('input', upd);
+  ta.addEventListener('scroll', () => { gutter.scrollTop = ta.scrollTop; });
+  upd();
+  return upd;
+}
+
+async function copyText(txt, msgEl){
+  if(!txt.trim()){ setMsgTo(msgEl, '没有可复制的内容', 'err'); return; }
+  try{
+    await navigator.clipboard.writeText(txt);
+    setMsgTo(msgEl, '已复制到剪贴板', 'ok');
+  }catch{
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove();
+    setMsgTo(msgEl, '已复制到剪贴板', 'ok');
+  }
+}
+
+/* ============ 时间戳查询 ============ */
+const tsIn = $('ts-input'), tsOut = $('ts-output'), tsMsg = $('ts-msg');
+const ts2In = $('ts2-input'), ts2Out = $('ts2-output');
+let ts2Result = null;
+
+/** 解析自定义 UTC 偏移，支持 +8 / -3:30 / +5.5 / -3.75，返回分钟数；非法返回 null */
+function parseOffset(str){
+  str = (str || '').trim();
+  let m = str.match(/^([+-])(\d{1,2}):(\d{2})$/);
+  if(m){
+    const h = +m[2], mi = +m[3];
+    if(h > 14 || mi >= 60 || (h === 14 && mi > 0)) return null;
+    return (m[1] === '-' ? -1 : 1) * (h * 60 + mi);
+  }
+  m = str.match(/^([+-])(\d{1,2})(?:\.(\d{1,2}))?$/);
+  if(m){
+    const h = +m[2];
+    const mi = m[3] ? Math.round(+m[3] / Math.pow(10, m[3].length) * 60) : 0;
+    if(h > 14 || (h === 14 && mi > 0)) return null;
+    return (m[1] === '-' ? -1 : 1) * (h * 60 + mi);
+  }
+  return null;
+}
+
+function getTzOffset(){
+  const sel = $('ts-tz').value;
+  if(sel !== 'custom') return parseInt(sel, 10);
+  return parseOffset($('ts-custom').value);
+}
+
+function fmtOffset(min){
+  if(min === null || isNaN(min)) return '偏移未知';
+  const sign = min < 0 ? '-' : '+';
+  const a = Math.abs(min);
+  return `UTC${sign}${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`;
+}
+
+const pad2 = n => String(n).padStart(2, '0');
+
+/** 把 UTC 毫秒数按固定偏移格式化为 年-月-日 时:分:秒.毫秒 */
+function fmtTz(ms, offMin){
+  const d = new Date(ms + offMin * 60000);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ` +
+         `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}.` +
+         `${String(d.getUTCMilliseconds()).padStart(3, '0')}`;
+}
+
+/** 按位数自动识别：10 位秒级、13 位毫秒级；支持负号与小数秒 */
+function convertTsToken(tok){
+  const m = tok.match(/^(-?)(\d+)(?:\.(\d+))?$/);
+  if(!m) return { err: '不是合法时间戳（需为数字）' };
+  if(m[2] === '0' && !m[3]) return { ms: 0, kind: '秒级' };
+  const digits = m[2].length;
+  if(digits === 10){
+    let ms = parseInt(m[2], 10) * 1000 + Math.round(parseFloat('0.' + (m[3] || '0')) * 1000);
+    if(m[1] === '-') ms = -ms;
+    return { ms, kind: '秒级' };
+  }
+  if(digits === 13){
+    let ms = parseInt(m[2], 10);
+    if(m[1] === '-') ms = -ms;
+    return { ms, kind: '毫秒级' };
+  }
+  if(digits === 16) return { err: '16 位微秒级暂不支持' };
+  return { err: `位数无法识别（${digits} 位），秒级应为 10 位、毫秒级应为 13 位` };
+}
+
+function runTs(){
+  const offMin = getTzOffset();
+  if(offMin === null){
+    tsOut.textContent = '';
+    $('ts-stat-out').textContent = '0 条';
+    setMsgTo(tsMsg, '自定义时区偏移格式不正确（如 +5:30 / -3:45）', 'err');
+    return;
+  }
+  const toks = tsIn.value.split(/[\s,;，；]+/).filter(Boolean);
+  if(!toks.length){
+    tsOut.textContent = '';
+    $('ts-stat-out').textContent = '0 条';
+    setMsgTo(tsMsg, '请输入时间戳', 'err');
+    return;
+  }
+  let ok = 0, fail = 0, html = '';
+  for(const tok of toks){
+    const r = convertTsToken(tok);
+    if(r.err){
+      fail++;
+      html += `<div><span class="ts-in">${esc(tok)}</span>  →  <span class="ts-err">✗ ${esc(r.err)}</span></div>`;
+    }else{
+      ok++;
+      html += `<div><span class="ts-in">${esc(tok)}</span>  →  <span class="ts-time">${fmtTz(r.ms, offMin)}</span> <span class="ts-in">（${r.kind}）</span></div>`;
+    }
+  }
+  tsOut.innerHTML = html;
+  $('ts-stat-out').textContent = ok + ' 条' + (fail ? ' · ' + fail + ' 条失败' : '');
+  setMsgTo(tsMsg,
+    fail ? `转换完成（${ok} 条成功，${fail} 条失败，按 ${fmtOffset(offMin)}）`
+         : `转换完成（${ok} 条，按 ${fmtOffset(offMin)}）`,
+    ok ? 'ok' : 'err');
+}
+
+/** 当前时刻在指定偏移下的本地时间串（datetime-local 值） */
+function tsNowLocalValue(offMin){
+  const d = new Date(Date.now() + offMin * 60000);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}T` +
+         `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}.` +
+         `${String(d.getUTCMilliseconds()).padStart(3, '0')}`;
+}
+
+function runTs2(){
+  const offMin = getTzOffset();
+  const v = ts2In.value;
+  if(!v){
+    ts2Out.textContent = '';
+    ts2Result = null;
+    setMsgTo(tsMsg, '请选择时间', 'err');
+    return;
+  }
+  if(offMin === null){
+    ts2Out.textContent = '';
+    ts2Result = null;
+    setMsgTo(tsMsg, '自定义时区偏移格式不正确（如 +5:30 / -3:45）', 'err');
+    return;
+  }
+  const m = v.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/);
+  if(!m){
+    ts2Out.textContent = '';
+    ts2Result = null;
+    setMsgTo(tsMsg, '时间格式无法解析，请用控件重新选择', 'err');
+    return;
+  }
+  // 浏览器会把 ".450" 归一化为 ".45"，需按补右零解析为毫秒
+  const utcMs = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0), parseInt((m[7] || '0').padEnd(3, '0'), 10));
+  const ms = utcMs - offMin * 60000;
+  const sec = Math.floor(ms / 1000);
+  ts2Result = { sec, ms };
+  ts2Out.innerHTML =
+    `<div><span class="ts-label">秒级　</span><span class="ts-time">${sec}</span></div>` +
+    `<div><span class="ts-label">毫秒级</span><span class="ts-time">${ms}</span></div>` +
+    `<div><span class="ts-in">按 ${fmtOffset(offMin)} 解释所选时间</span></div>`;
+  $('ts2-tz-hint').textContent = `所选时间按 ${fmtOffset(offMin)} 解释`;
+  setMsgTo(tsMsg, '转换完成', 'ok');
+}
+
+const tsUpdGutter = bindEditor(tsIn, $('ts-gutter'), $('ts-stat-in'));
+
+$('ts-btn-run').onclick = () => { runTs(); runTs2(); };
+$('ts-btn-now').onclick = () => {
+  tsIn.value = `${Math.floor(Date.now() / 1000)}\n${Date.now()}`;
+  tsUpdGutter();
+  runTs();
+};
+$('ts-btn-paste').onclick = async () => {
+  try{ tsIn.value = await navigator.clipboard.readText(); tsUpdGutter(); runTs(); }
+  catch{ setMsgTo(tsMsg, '浏览器不允许读取剪贴板，请手动 Ctrl+V', 'err'); tsIn.focus(); }
+};
+$('ts-btn-clear').onclick = () => {
+  tsIn.value = ''; tsOut.textContent = '';
+  tsUpdGutter(); $('ts-stat-out').textContent = '0 条';
+  setMsgTo(tsMsg, '已清空'); tsIn.focus();
+};
+$('ts-btn-copy').onclick = () => copyText(tsOut.textContent, tsMsg);
+$('ts2-btn-now').onclick = () => {
+  const o = getTzOffset();
+  if(o === null){ setMsgTo(tsMsg, '自定义时区偏移格式不正确（如 +5:30 / -3:45）', 'err'); return; }
+  ts2In.value = tsNowLocalValue(o);
+  runTs2();
+};
+$('ts2-btn-copy-s').onclick = () => ts2Result ? copyText(String(ts2Result.sec), tsMsg) : setMsgTo(tsMsg, '请先选择时间', 'err');
+$('ts2-btn-copy-ms').onclick = () => ts2Result ? copyText(String(ts2Result.ms), tsMsg) : setMsgTo(tsMsg, '请先选择时间', 'err');
+
+tsIn.addEventListener('input', runTs);
+ts2In.addEventListener('input', runTs2);
+ts2In.addEventListener('change', runTs2);
+
+document.addEventListener('keydown', e => {
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); runTs(); runTs2(); }
+});
+
+const TS_TZ_KEY = 'ts-tz', TS_TZ_CUSTOM_KEY = 'ts-tz-custom';
+function saveTz(){
+  try{
+    localStorage.setItem(TS_TZ_KEY, $('ts-tz').value);
+    localStorage.setItem(TS_TZ_CUSTOM_KEY, $('ts-custom').value);
+  }catch{}
+}
+$('ts-tz').addEventListener('change', () => {
+  $('ts-custom-wrap').style.display = $('ts-tz').value === 'custom' ? '' : 'none';
+  saveTz();
+  runTs();
+  runTs2();
+});
+$('ts-custom').addEventListener('input', () => {
+  saveTz();
+  if($('ts-tz').value === 'custom'){ runTs(); runTs2(); }
+});
+
+/* 恢复上次时区选择，并预填当前时刻 */
+(function(){
+  const sel = $('ts-tz');
+  try{
+    const v = localStorage.getItem(TS_TZ_KEY);
+    if(v && [...sel.options].some(o => o.value === v)) sel.value = v;
+    const c = localStorage.getItem(TS_TZ_CUSTOM_KEY);
+    if(c) $('ts-custom').value = c;
+  }catch{}
+  $('ts-custom-wrap').style.display = sel.value === 'custom' ? '' : 'none';
+  const o = getTzOffset();
+  if(o !== null){
+    ts2In.value = tsNowLocalValue(o);
+    runTs2();
+  }
+})();
+</script>
+</body>
+</html>
