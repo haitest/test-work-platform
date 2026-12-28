@@ -1,0 +1,68 @@
+{
+  "analysis_time": "2026-08-06 15:26:22",
+  "base_branch": "1586286eba365f9c58959a308006cdfbc87b1387",
+  "current_branch": "HEAD",
+  "total_changed_files": 5,
+  "trivial_skipped": 1,
+  "changed_files": [
+    {
+      "file": "uupt-driver-driverscore-service-provider/src/main/java/com/uupt/driver/driverscore/service/service/UDriverservicescoreService.java",
+      "status": "M",
+      "layer": "service"
+    },
+    {
+      "file": "uupt-driver-driverscore-service-provider/src/main/java/com/uupt/driver/driverscore/service/service/facede/DriverServiceScoreFacadeImpl.java",
+      "status": "M",
+      "layer": "facade_impl"
+    },
+    {
+      "file": "uupt-driver-driverscore-service-provider/src/main/java/com/uupt/driver/driverscore/service/service/facede/UDriverservicescoreClientServiceImpl.java",
+      "status": "M",
+      "layer": "service"
+    },
+    {
+      "file": "uupt-driver-driverscore-service-provider/src/main/java/com/uupt/driver/driverscore/service/service/impl/UDriverservicescoreServiceImpl.java",
+      "status": "M",
+      "layer": "service"
+    }
+  ],
+  "affected_interfaces": [
+    {
+      "facade": "DriverServiceScoreFacade",
+      "api_path": "",
+      "endpoints": [
+        "/initServiceScore"
+      ],
+      "risk": "high",
+      "reasons": [
+        "service 层变更，被 DriverServiceScoreFacade 引用: UDriverservicescoreService",
+        "接口层直接变更: DriverServiceScoreFacadeImpl",
+        "service 层变更，被 DriverServiceScoreFacade 引用: UDriverservicescoreServiceImpl"
+      ],
+      "files": [
+        "uupt-driver-driverscore-service-provider/src/main/java/com/uupt/driver/driverscore/service/service/UDriverservicescoreService.java",
+        "uupt-driver-driverscore-service-provider/src/main/java/com/uupt/driver/driverscore/service/service/facede/DriverServiceScoreFacadeImpl.java",
+        "uupt-driver-driverscore-service-provider/src/main/java/com/uupt/driver/driverscore/service/service/impl/UDriverservicescoreServiceImpl.java"
+      ],
+      "change_summaries": [
+        "代码调整（+1 -1 行）",
+        "修改了 InitServiceScore、initServiceScore 方法"
+      ]
+    },
+    {
+      "facade": "UNKNOWN",
+      "api_path": "",
+      "endpoints": [],
+      "risk": "high",
+      "reasons": [
+        "未找到调用方 Facade（可能是新类或索引未覆盖）: UDriverservicescoreClientServiceImpl"
+      ],
+      "files": [
+        "uupt-driver-driverscore-service-provider/src/main/java/com/uupt/driver/driverscore/service/service/facede/UDriverservicescoreClientServiceImpl.java"
+      ],
+      "change_summaries": [
+        "代码调整（+1 -1 行）"
+      ]
+    }
+  ]
+}

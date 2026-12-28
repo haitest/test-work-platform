@@ -1,0 +1,20 @@
+{
+  "analysis": {
+    "max_files_to_analyze": 50,
+    "trivial_change_skip": true,
+    "trace_depth_limit": 5
+  },
+  "risk_rules": {
+    "high_risk_keywords": [
+      "setSql", ".eq(", ".in(", "@TableName", "@TableField",
+      "throw new", "BizException", "@NotNull", "@NotBlank", "@Valid"
+    ],
+    "low_risk_keywords": [
+      "LogHelper.", "log.", "//", "/*", "*"
+    ]
+  },
+  "notification": {
+    "max_cases_display": 20,
+    "include_file_list": true
+  }
+}

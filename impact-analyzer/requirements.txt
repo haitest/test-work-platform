@@ -1,0 +1,7 @@
+# 核心流程（影响分析 + 钉钉通知）仅使用 Python 标准库（urllib），不依赖 requests
+#
+# 以下依赖用于 MeterSphere v2 OpenAPI 签名鉴权（AES-CBC）：
+# 启用 --enable-ms-coverage 场景用例覆盖分析时必须安装
+# 固定 36.0.2：最后一个支持 Python 3.6、且带预编译 wheel 的版本，
+# 避免老 pip 拉最新版后现场编译（需 Rust）而失败
+cryptography==36.0.2

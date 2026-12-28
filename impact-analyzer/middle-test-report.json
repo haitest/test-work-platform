@@ -1,0 +1,31 @@
+{
+  "analysis_time": "2026-08-06 15:28:44",
+  "base_branch": "HEAD~1",
+  "current_branch": "HEAD",
+  "total_changed_files": 4,
+  "trivial_skipped": 3,
+  "changed_files": [
+    {
+      "file": "uupt-middle-driver-consumer/src/main/java/com/uupt/middle/driver/consumer/client/DriverServiceClient.java",
+      "status": "M",
+      "layer": "consumer_client"
+    }
+  ],
+  "affected_interfaces": [
+    {
+      "facade": "GLOBAL",
+      "api_path": "",
+      "endpoints": [],
+      "risk": "manual",
+      "reasons": [
+        "公共/配置类变更，影响面不确定: DriverServiceClient"
+      ],
+      "files": [
+        "uupt-middle-driver-consumer/src/main/java/com/uupt/middle/driver/consumer/client/DriverServiceClient.java"
+      ],
+      "change_summaries": [
+        "修改了 initDriverDetail 方法；移除字段 basePaoTuiDriverWriteFacade、baseDriverWriteFacade；变更注解 @Deprecated"
+      ]
+    }
+  ]
+}

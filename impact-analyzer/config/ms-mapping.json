@@ -1,0 +1,21 @@
+{
+  "meterSphere": {
+    "baseUrl": "http://your-ms-host:8081",
+    "accessKey": "your-access-key-here",
+    "secretKey": "your-secret-key-here",
+    "projectId": "your-project-id-here"
+  },
+  "moduleMapping": {
+    "DriverFacade": {"modulePath": "/接口测试/跑男服务/DriverFacade", "matchMode": "exact"},
+    "DriverInfoFacade": {"modulePath": "/接口测试/跑男服务/DriverInfoFacade", "matchMode": "exact"},
+    "DriverConfigFacade": {"modulePath": "/接口测试/跑男服务/DriverConfigFacade", "matchMode": "exact"},
+    "PaoTuiDriverFacade": {"modulePath": "/接口测试/跑男服务/PaoTuiDriverFacade", "matchMode": "exact"},
+    "JiaZhengDriverFacade": {"modulePath": "/接口测试/跑男服务/JiaZhengDriverFacade", "matchMode": "exact"},
+    "DaiJiaDriverFacade": {"modulePath": "/接口测试/跑男服务/DaiJiaDriverFacade", "matchMode": "exact"},
+    "BaseDriverFacade": {"modulePath": "/接口测试/跑男基础服务/BaseDriverFacade", "matchMode": "exact"},
+    "BaseDriverWriteFacade": {"modulePath": "/接口测试/跑男基础服务/BaseDriverWriteFacade", "matchMode": "exact"},
+    "BasePaoTuiDriverFacade": {"modulePath": "/接口测试/跑男基础服务/BasePaoTuiDriverFacade", "matchMode": "exact"},
+    "StatsDriverFacade": {"modulePath": "/接口测试/跑男统计服务/StatsDriverFacade", "matchMode": "exact"}
+  },
+  "defaultMatchMode": "fuzzy"
+}
